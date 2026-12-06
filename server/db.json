@@ -1,0 +1,13 @@
+{
+  "services": [
+    { "id": 1, "name": "Haircut", "description": "Classic cut and style", "duration": 30, "price": 25 },
+    { "id": 2, "name": "Skin Fade", "description": "Fade down to the skin", "duration": 45, "price": 35 },
+    { "id": 3, "name": "Beard Trim", "description": "Shape up and line up", "duration": 15, "price": 15 },
+    { "id": 4, "name": "Haircut + Beard", "description": "Full cut and beard trim", "duration": 60, "price": 40 },
+    { "id": 5, "name": "Kids Cut", "description": "Under 12", "duration": 30, "price": 18 }
+  ],
+  "barbers": [
+    { "id": 1, "name": "Mike", "days": [1, 2, 3, 4, 5, 6], "start": "09:00", "end": "18:00" },
+    { "id": 2, "name": "Jay", "days": [2, 3, 4, 5, 6], "start": "11:00", "end": "19:00" }
+  ]
+}
