@@ -121,8 +121,14 @@ app.post('/api/bookings', (req, res) => {
   }
 
   // Check 3: no double-booking. Two bookings clash if one starts before the other ends.
+  // Cancelled bookings don't count.
   const clash = db.bookings.find(
-    (b) => b.barberId === barber.id && b.date === date && start < toMinutes(b.end) && toMinutes(b.time) < end
+    (b) =>
+      b.status !== 'cancelled' &&
+      b.barberId === barber.id &&
+      b.date === date &&
+      start < toMinutes(b.end) &&
+      toMinutes(b.time) < end
   );
   if (clash) {
     return res.status(409).json({ error: 'That time is already booked, please pick another one' });
@@ -138,10 +144,29 @@ app.post('/api/bookings', (req, res) => {
     date,
     time,
     end: toTime(end),
+    status: 'booked',
   };
   db.bookings.push(booking);
   writeDb(db);
   res.status(201).json(booking);
+});
+
+// Cancel a booking
+// We keep it in the file but mark it cancelled, so the time is free again
+app.patch('/api/bookings/:id/cancel', (req, res) => {
+  const db = readDb();
+  const booking = db.bookings.find((b) => b.id === Number(req.params.id));
+
+  if (!booking) {
+    return res.status(404).json({ error: 'Booking not found' });
+  }
+  if (booking.status === 'cancelled') {
+    return res.status(400).json({ error: 'This booking is already cancelled' });
+  }
+
+  booking.status = 'cancelled';
+  writeDb(db);
+  res.json(booking);
 });
 
 app.listen(PORT, () => {
