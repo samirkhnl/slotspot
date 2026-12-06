@@ -25,6 +25,19 @@ function isTime(value) {
   return /^([01]\d|2[0-3]):[0-5]\d$/.test(value || '');
 }
 
+// "09:30" -> 570 (minutes since midnight), makes time maths easy
+function toMinutes(time) {
+  const [h, m] = time.split(':').map(Number);
+  return h * 60 + m;
+}
+
+// 570 -> "09:30"
+function toTime(minutes) {
+  const h = String(Math.floor(minutes / 60)).padStart(2, '0');
+  const m = String(minutes % 60).padStart(2, '0');
+  return `${h}:${m}`;
+}
+
 const app = express();
 app.use(express.json()); // lets us read JSON sent from the website
 
@@ -74,6 +87,61 @@ app.post('/api/barbers', (req, res) => {
   db.barbers.push(barber);
   writeDb(db);
   res.status(201).json(barber);
+});
+
+// Book an appointment
+// body: { "name": "Alex", "phone": "705-555-0101", "barberId": 1, "serviceId": 2, "date": "2026-12-08", "time": "10:00" }
+app.post('/api/bookings', (req, res) => {
+  const { name, phone, barberId, serviceId, date, time } = req.body || {};
+  const db = readDb();
+
+  // Check 1: everything is filled in
+  if (!name || !phone || !barberId || !serviceId || !date || !time) {
+    return res.status(400).json({ error: 'Please fill in name, phone, barber, service, date and time' });
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !isTime(time)) {
+    return res.status(400).json({ error: 'Date must look like 2026-12-08 and time like 10:00' });
+  }
+  const barber = db.barbers.find((b) => b.id === Number(barberId));
+  const service = db.services.find((s) => s.id === Number(serviceId));
+  if (!barber || !service) {
+    return res.status(404).json({ error: 'Barber or service not found' });
+  }
+
+  const start = toMinutes(time);
+  const end = start + service.duration;
+
+  // Check 2: the barber works that day, and the whole appointment fits in their hours
+  const day = new Date(`${date}T00:00:00`).getDay(); // 0 = Sunday
+  if (!barber.days.includes(day)) {
+    return res.status(400).json({ error: `${barber.name} doesn't work that day` });
+  }
+  if (start < toMinutes(barber.start) || end > toMinutes(barber.end)) {
+    return res.status(400).json({ error: `${barber.name} works ${barber.start} to ${barber.end}` });
+  }
+
+  // Check 3: no double-booking. Two bookings clash if one starts before the other ends.
+  const clash = db.bookings.find(
+    (b) => b.barberId === barber.id && b.date === date && start < toMinutes(b.end) && toMinutes(b.time) < end
+  );
+  if (clash) {
+    return res.status(409).json({ error: 'That time is already booked, please pick another one' });
+  }
+
+  // All good, save it
+  const booking = {
+    id: nextId(db.bookings),
+    name,
+    phone,
+    barberId: barber.id,
+    serviceId: service.id,
+    date,
+    time,
+    end: toTime(end),
+  };
+  db.bookings.push(booking);
+  writeDb(db);
+  res.status(201).json(booking);
 });
 
 app.listen(PORT, () => {

@@ -9,5 +9,6 @@
   "barbers": [
     { "id": 1, "name": "Mike", "days": [1, 2, 3, 4, 5, 6], "start": "09:00", "end": "18:00" },
     { "id": 2, "name": "Jay", "days": [2, 3, 4, 5, 6], "start": "11:00", "end": "19:00" }
-  ]
+  ],
+  "bookings": []
 }
