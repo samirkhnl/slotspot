@@ -10,5 +10,11 @@
     { "id": 1, "name": "Mike", "days": [1, 2, 3, 4, 5, 6], "start": "09:00", "end": "18:00" },
     { "id": 2, "name": "Jay", "days": [2, 3, 4, 5, 6], "start": "11:00", "end": "19:00" }
   ],
+  "users": [
+    { "id": 1, "name": "Owner", "email": "owner@slotspot.ca", "password": "bd3492be75ecbf422b9d58ac8c73ee5e:8bc0a6f71404dc704544961180deba67112965e1e134e120bad8aac15f7a96d1bfab3ff2a1a5a3788b89e526c8f85e2c2b0fe3e746c0bac1d1fa889603215f08", "role": "owner" },
+    { "id": 2, "name": "Mike", "email": "mike@slotspot.ca", "password": "565160dff3f56a35468ecdc1adfc9e65:c46920ab3c2e4c57bad9286024eae7a842d27c734541a7b9719a3daa56e9fdd81bfc5a191f6a1fdf99ca117cb4584ab9e27581964578bf342a6fef6a3e30ce71", "role": "barber", "barberId": 1 },
+    { "id": 3, "name": "Jay", "email": "jay@slotspot.ca", "password": "056e863ee50462db5e8cafcf29cebb30:b61127e67ad50287499c9230772f9aed0f50d4cb431146d4065e294b96f36dfa85f65f71f46de99913b01088b45d875dbd31603dcb51c38e7828a24bb8758639", "role": "barber", "barberId": 2 },
+    { "id": 4, "name": "Alex", "email": "alex@example.com", "password": "bac15e91e752e11e36fc6155dc6b5443:43ff0c60eace7d6147cf8494dd13c6ef4138e3e29dc006f94172c40aa47782ca27bfc46123838b1763bf30967665a02618c3e461f2086471133e1a4a4bd180c9", "role": "customer" }
+  ],
   "bookings": []
 }

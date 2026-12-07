@@ -2,6 +2,7 @@
 const express = require('express');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 
 const PORT = process.env.PORT || 4000;
 const DB_FILE = path.join(__dirname, 'db.json');
@@ -37,6 +38,16 @@ function toTime(minutes) {
   const m = String(minutes % 60).padStart(2, '0');
   return `${h}:${m}`;
 }
+
+// Passwords are stored as "salt:hash", never as plain text
+function checkPassword(password, stored) {
+  const [salt, hash] = stored.split(':');
+  const attempt = crypto.scryptSync(password, salt, 64);
+  return crypto.timingSafeEqual(attempt, Buffer.from(hash, 'hex'));
+}
+
+// Logged-in users: token -> user id. Kept in memory, so restarting the server logs everyone out.
+const sessions = new Map();
 
 const app = express();
 app.use(express.json()); // lets us read JSON sent from the website
@@ -149,6 +160,34 @@ app.post('/api/bookings', (req, res) => {
   db.bookings.push(booking);
   writeDb(db);
   res.status(201).json(booking);
+});
+
+// Log in
+// body: { "email": "mike@slotspot.ca", "password": "password123" }
+// Gives back a token. Send it on later requests as the header  Authorization: Bearer <token>
+app.post('/api/login', (req, res) => {
+  const { email, password } = req.body || {};
+  if (!email || !password) return res.status(400).json({ error: 'Email and password are required' });
+
+  const user = readDb().users.find((u) => u.email === String(email).toLowerCase());
+  if (!user || !checkPassword(password, user.password)) {
+    return res.status(401).json({ error: 'Wrong email or password' });
+  }
+
+  const token = crypto.randomBytes(24).toString('hex');
+  sessions.set(token, user.id);
+  const { password: _, ...safeUser } = user; // never send the password back
+  res.json({ token, user: safeUser });
+});
+
+// Who am I? Checks the token and returns the logged-in user
+app.get('/api/me', (req, res) => {
+  const token = (req.headers.authorization || '').replace('Bearer ', '');
+  const user = readDb().users.find((u) => u.id === sessions.get(token));
+  if (!user) return res.status(401).json({ error: 'Please log in' });
+
+  const { password: _, ...safeUser } = user;
+  res.json(safeUser);
 });
 
 // Cancel a booking
