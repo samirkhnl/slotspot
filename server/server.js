@@ -172,6 +172,27 @@ app.get('/api/slots', (req, res) => {
   res.json(slots);
 });
 
+// See bookings (must be logged in)
+// owner sees all, a barber sees their own, a customer sees the ones they made
+// add ?date=2026-12-08 to see one day only
+app.get('/api/bookings', (req, res) => {
+  const db = readDb();
+  const user = getUser(req, db);
+  if (!user) return res.status(401).json({ error: 'Please log in' });
+
+  const list = [];
+  for (const b of db.bookings) {
+    if (user.role === 'barber' && b.barberId !== user.barberId) continue;
+    if (user.role === 'customer' && b.userId !== user.id) continue;
+    if (req.query.date && b.date !== req.query.date) continue;
+    list.push(b);
+  }
+
+  // earliest first
+  list.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  res.json(list);
+});
+
 // Book an appointment
 // body: { "name": "Alex", "phone": "705-555-0101", "barberId": 1, "serviceId": 2, "date": "2026-12-08", "time": "10:00" }
 app.post('/api/bookings', (req, res) => {
@@ -198,8 +219,11 @@ app.post('/api/bookings', (req, res) => {
   }
 
   // All good, save it
+  // if the customer is logged in, remember who made the booking
+  const user = getUser(req, db);
   const booking = {
     id: nextId(db.bookings),
+    userId: user ? user.id : null,
     name,
     phone,
     barberId: barber.id,
