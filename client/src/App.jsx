@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
 import { todayDate, toMinutes, weekdayOf } from './shared.js';
-import { sampleServices, sampleBarbers } from './data.js';
+import { sampleServices, sampleBarbers, sampleUsers, sampleBookings } from './data.js';
 import Calendar from './Calendar.jsx';
+import LoginPage from './LoginPage.jsx';
+import BookPage from './BookPage.jsx';
+import MyBookings from './MyBookings.jsx';
 
 // day numbers from the backend (0 = Sunday) turned into short names
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -13,13 +16,18 @@ function getShopTime() {
 
 
 function App() {
-  // which page we are on (only home for now, the booking page comes next)
+  // which page we are on: home, book, login or mybookings
   const [page, setPage] = useState('home');
+
+  // who is logged in (null = nobody)
+  const [user, setUser] = useState(null);
 
   // all the data, starting with the sample data from data.js
   // (later this will come from the backend)
   const [services, setServices] = useState(sampleServices);
   const [barbers, setBarbers] = useState(sampleBarbers);
+  const [users, setUsers] = useState(sampleUsers);
+  const [bookings, setBookings] = useState(sampleBookings);
 
   // current time, updated every 30 seconds
   const [now, setNow] = useState(getShopTime());
@@ -39,6 +47,22 @@ function App() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [page]);
+
+  // after logging in, go to the right page for that person
+  function handleLogin(newUser) {
+    setUser(newUser);
+    if (newUser.role === 'customer') setPage('mybookings');
+    else setPage('home');
+  }
+
+  function logOut() {
+    setUser(null);
+    setPage('home');
+  }
+
+  // "customer", "barber" or "owner" ("" if nobody is logged in)
+  let role = '';
+  if (user !== null) role = user.role;
 
   // shop hours for each day (0 = Sunday ... 6 = Saturday)
   // the shop opens when the first barber starts and closes when the last one leaves
@@ -142,6 +166,26 @@ function App() {
             <button className={navClass('home')} onClick={() => setPage('home')}>
               Home
             </button>
+            {(role === '' || role === 'customer') && (
+              <button className={navClass('book')} onClick={() => setPage('book')}>
+                Book
+              </button>
+            )}
+            {role === 'customer' && (
+              <button className={navClass('mybookings')} onClick={() => setPage('mybookings')}>
+                My bookings
+              </button>
+            )}
+            {user === null && (
+              <button className="btn btn-outline" onClick={() => setPage('login')}>
+                Log in
+              </button>
+            )}
+            {user !== null && (
+              <button className="btn btn-outline" onClick={logOut}>
+                Log out
+              </button>
+            )}
           </nav>
         </div>
         {/* barber pole bar that fills up as you scroll down the page */}
@@ -183,7 +227,7 @@ function App() {
 
                 {/* button with a hand written note and arrow next to it */}
                 <div className="cta">
-                  <button className="btn btn-red">
+                  <button className="btn btn-red" onClick={() => setPage('book')}>
                     Book a cut
                   </button>
                   <img src="/images/arrow.svg" alt="" className="arrow" />
@@ -324,7 +368,7 @@ function App() {
 
                       <p>{dayList(shownBarber.days)}</p>
 
-                      <button className="btn btn-red">
+                      <button className="btn btn-red" onClick={() => setPage('book')}>
                         Book with {shownBarber.name}
                       </button>
                     </div>
@@ -380,11 +424,26 @@ function App() {
                 <h2>Ready for a fresh cut?</h2>
                 <p>Takes less than a minute. Pick a time that works for you.</p>
               </div>
-              <button className="btn btn-white">
+              <button className="btn btn-white" onClick={() => setPage('book')}>
                 Book now
               </button>
             </div>
           </section>
+        </main>
+      )}
+
+      {/* ==================== OTHER PAGES (each one is its own file) ==================== */}
+      {page !== 'home' && (
+        <main className="plain">
+          <div className="container">
+            {page === 'login' && <LoginPage users={users} setUsers={setUsers} onLogin={handleLogin} />}
+            {page === 'book' && (
+              <BookPage services={services} barbers={barbers} bookings={bookings} setBookings={setBookings} user={user} />
+            )}
+            {page === 'mybookings' && (
+              <MyBookings services={services} barbers={barbers} bookings={bookings} setBookings={setBookings} user={user} />
+            )}
+          </div>
         </main>
       )}
 

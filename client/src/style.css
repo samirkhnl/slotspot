@@ -613,6 +613,261 @@ section {
   }
 }
 
+/* ========== 15. FORMS (log in, book, owner) ========== */
+.plain {
+  min-height: 60vh; /* short pages still fill the screen */
+}
+
+.form {
+  max-width: 480px;
+  margin-top: 24px;
+  text-align: left;
+}
+
+.form label {
+  display: block;
+  font-weight: 700;
+  margin-top: 16px;
+  margin-bottom: 4px;
+}
+
+.form input,
+.form select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px;
+  font-family: 'Nunito', sans-serif;
+  font-size: 16px;
+  border: 2px solid #1f2327;
+  border-radius: 8px;
+}
+
+.form .btn {
+  margin-top: 24px;
+}
+
+/* open times as buttons */
+.times {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.time-btn {
+  background-color: white;
+  border: 2px solid #1f2327;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-family: 'Nunito', sans-serif;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.time-btn:hover {
+  background-color: #fff7d1;
+}
+
+/* the time you picked */
+.time-btn.picked {
+  background-color: #d23b32;
+  color: white;
+}
+
+/* blue box when it worked, red box when something is wrong */
+.message {
+  margin-top: 16px;
+  padding: 12px;
+  background-color: #eaf0f8;
+  border-radius: 8px;
+}
+
+.error {
+  margin-top: 16px;
+  padding: 12px;
+  background-color: #fbeceb;
+  color: #b8302a;
+  border-radius: 8px;
+}
+
+/* a button that looks like a link */
+.link-btn {
+  background: none;
+  border: none;
+  color: #2457a6;
+  font-family: 'Nunito', sans-serif;
+  font-size: 15px;
+  text-decoration: underline;
+  margin-top: 16px;
+  padding: 0;
+  cursor: pointer;
+}
+
+/* booking page steps */
+.step-title {
+  margin-top: 32px;
+  margin-bottom: 12px;
+}
+
+/* cut and barber buttons, in a row that wraps */
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.choice {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 18px;
+  background-color: white;
+  border: 2px solid #1f2326;
+  border-radius: 10px;
+  font-family: 'Nunito', sans-serif;
+  cursor: pointer;
+}
+
+.choice span {
+  font-size: 14px;
+  color: #5c636a;
+}
+
+/* the picked cut or barber */
+.choice.picked {
+  border-color: #d23b32;
+  background-color: #fbe9e7;
+}
+
+/* calendar on the left, times on the right (like Cal.com) */
+.day-time {
+  display: grid;
+  grid-template-columns: 340px 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+.times-title {
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+/* "you're booked" card */
+.booked-card {
+  max-width: 420px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+/* icon on its own line, above the title */
+.booked-card .icon {
+  display: block;
+  margin: 0 auto 8px;
+}
+
+.booked-card .btn {
+  margin-top: 16px;
+}
+
+/* label on the left, value on the right, dashed line between rows (like a receipt) */
+.booked-details {
+  margin: 20px 0;
+  text-align: left;
+}
+
+.booked-details p {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px dashed #c4c8cb;
+}
+
+.booked-details span {
+  color: #5c636a;
+}
+
+/* password box: the eye button sits inside the box, on the right */
+.password-box {
+  position: relative;
+}
+
+.password-box input {
+  width: 100%;
+  padding-right: 44px; /* room for the eye */
+}
+
+.eye-btn {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.eye-btn img {
+  width: 22px;
+  display: block;
+}
+
+/* ========== 16. MY BOOKINGS AND SCHEDULE ========== */
+.list {
+  margin-top: 24px;
+}
+
+/* one booking: info on the left, buttons on the right */
+.list-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+  text-align: left;
+}
+
+.row-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+/* the "change time" box goes under the booking */
+.move-box {
+  width: 100%;
+  border-top: 1px dashed #d9dcda;
+  padding-top: 12px;
+}
+
+.move-box input {
+  padding: 8px;
+  margin: 4px 0 12px 0;
+}
+
+.hello {
+  font-size: 18px;
+  margin-top: 16px;
+}
+
+/* simple table with a line under each row */
+.table {
+  width: 100%;
+  margin-top: 24px;
+  border-collapse: collapse;
+  background-color: white;
+}
+
+.table th,
+.table td {
+  padding: 10px;
+  border-bottom: 1px solid #d9dcda;
+  text-align: left;
+}
+
+.table th {
+  background-color: #1f2327;
+  color: white;
+}
+
 /* ========== 18. SMALL SCREENS ========== */
 /* tablets */
 @media (max-width: 1000px) {
@@ -628,6 +883,10 @@ section {
 
 /* phones: everything in one column */
 @media (max-width: 700px) {
+  .day-time {
+    grid-template-columns: 1fr;
+  }
+
   section {
     padding: 48px 0;
   }
