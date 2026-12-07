@@ -1,5 +1,6 @@
 // SlotSpot backend
 const express = require('express');
+const cors = require('cors');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -50,6 +51,7 @@ function checkPassword(password, stored) {
 const sessions = new Map();
 
 const app = express();
+app.use(cors()); // lets the React website (on another port) call this server
 app.use(express.json()); // lets us read JSON sent from the website
 
 // Health check - open http://localhost:4000/api/health to see if the server is running
