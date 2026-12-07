@@ -1,0 +1,5 @@
+Barber pictures: "Open Peeps" by Pablo Stanley (https://www.openpeeps.com),
+made with DiceBear (https://www.dicebear.com). License: CC0 1.0 (free to use).
+To use a real photo instead, save it here with the barber's name, like mike.jpg,
+and change the file ending in App.jsx.
+default.svg is shown for a new barber who has no picture yet (same source and licence).

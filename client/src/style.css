@@ -1,0 +1,664 @@
+/* SlotSpot colours
+   dark text     #1f2327
+   grey text     #5c636a
+   lines         #d9dcda
+   red           #d23b32
+   dark red      #b8302a
+   blue          #2457a6
+   yellow        #ffe066
+   light red     #fbeceb
+   light blue    #eaf0f8
+   light yellow  #fff7d1
+
+   fonts (from Google Fonts)
+   Caveat Brush  big titles
+   Kalam         small handwritten notes
+   Nunito        everything else */
+
+/* ========== 1. WHOLE PAGE ========== */
+body {
+  margin: 0;
+  color: #1f2327;
+  font-family: 'Nunito', sans-serif;
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3 {
+  font-family: 'Caveat Brush', cursive;
+  font-weight: normal;
+  margin: 0;
+}
+
+h1 {
+  font-size: 84px;
+}
+
+h2 {
+  font-size: 48px;
+}
+
+h3 {
+  font-size: 30px;
+}
+
+p {
+  margin: 0;
+}
+
+.red {
+  color: #d23b32;
+}
+
+.small {
+  color: #5c636a;
+  font-size: 14px;
+}
+
+/* keeps everything in the middle with the same width */
+.container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 32px;
+}
+
+/* ========== 2. SECTIONS ========== */
+/* every section has the same space at the top and bottom */
+section {
+  padding: 96px 0;
+}
+
+/* each section has its own background colour */
+.section-white {
+  background-color: white;
+}
+
+.section-yellow {
+  background-color: #fff7d1;
+}
+
+.section-pink {
+  background-color: #fbeceb;
+}
+
+.section-red {
+  background-color: #d23b32;
+  color: white;
+}
+
+/* the other pages (book, log in ...) for now */
+.plain {
+  padding: 96px 0;
+}
+
+/* section title in the middle */
+.section-head {
+  text-align: center;
+  margin-bottom: 48px;
+}
+
+/* red marker line under the title (picture) */
+.title,
+.underline {
+  display: inline-block; /* so the line is only as wide as the words */
+  padding-bottom: 12px;
+  background-image: url('/images/underline.svg');
+  background-size: 100% 12px;
+  background-position: bottom;
+  background-repeat: no-repeat;
+}
+
+/* ========== 3. BUTTONS ========== */
+.btn {
+  font-family: 'Nunito', sans-serif;
+  font-size: 17px;
+  font-weight: 800;
+  padding: 14px 28px;
+  border: 2px solid #1f2327;
+  border-radius: 30px;
+  cursor: pointer;
+}
+
+.btn-red {
+  background-color: #d23b32;
+  color: white;
+}
+
+.btn-red:hover {
+  background-color: #b8302a;
+}
+
+.btn-white {
+  background-color: white;
+}
+
+.btn-white:hover {
+  background-color: #ffe066;
+}
+
+/* ========== 4. CARDS ========== */
+/* white box with a black outline, used in every section */
+.card {
+  background-color: white;
+  border: 2px solid #1f2327;
+  border-radius: 12px;
+  padding: 28px 24px;
+  text-align: center;
+}
+
+.card p {
+  color: #5c636a;
+}
+
+/* icon picture at the top of a card */
+.icon {
+  width: 56px;
+  margin-bottom: 8px;
+}
+
+/* soft background colours */
+.red-bg {
+  background-color: #fbeceb;
+}
+
+.blue-bg {
+  background-color: #eaf0f8;
+}
+
+.yellow-bg {
+  background-color: #fff7d1;
+}
+
+/* ========== 5. NAV BAR ========== */
+/* stays at the top when you scroll */
+.navbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background-color: white;
+  border-bottom: 2px solid #1f2327;
+}
+
+.navbar-inside {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+.logo {
+  height: 96px;
+  cursor: pointer;
+}
+
+.nav-link {
+  background: none;
+  border: none;
+  font-family: 'Nunito', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+
+.nav-link:hover,
+.nav-link.active {
+  color: #2457a6;
+}
+
+/* log in button in the nav bar */
+.btn-outline {
+  background-color: white;
+  padding: 8px 20px;
+  font-size: 16px;
+}
+
+/* barber pole stripes (picture) under the nav bar */
+.scroll-bar {
+  height: 8px;
+  background-image: url('/images/pole-stripes.svg');
+}
+
+/* ========== 6. TOP PART ========== */
+/* the shop wall picture repeated as the background */
+.wall {
+  background-image: url('/images/wallpaper.svg');
+  border-bottom: 3px solid #1f2327;
+  padding-top: 0;
+}
+
+/* the awning edge picture repeated across the top */
+.valance {
+  height: 44px;
+  margin-bottom: 56px;
+  background-image: url('/images/valance.svg');
+  background-size: auto 44px;
+}
+
+/* two columns: text on the left, whiteboard on the right */
+.hero {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 56px;
+  align-items: center;
+}
+
+/* the sign picture with the words written on top of it */
+.shop-sign {
+  position: relative;
+  width: 320px;
+  margin-bottom: 28px;
+}
+
+.shop-sign img {
+  width: 320px;
+}
+
+.sign-words {
+  position: absolute;
+  top: 47%;
+  width: 100%;
+  text-align: center;
+}
+
+.sign-small {
+  display: block;
+  font-family: 'Kalam', cursive;
+  font-weight: 700;
+  font-size: 19px;
+}
+
+.sign-big {
+  display: block;
+  font-family: 'Caveat Brush', cursive;
+  font-size: 56px;
+  line-height: 1;
+  color: #d23b32;
+}
+
+.hero-sub {
+  font-size: 22px;
+  margin: 20px 0 28px 0;
+}
+
+/* button, arrow picture and note in one row */
+.cta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.arrow {
+  width: 80px;
+}
+
+.hand-note {
+  font-family: 'Kalam', cursive;
+  font-weight: 700;
+  font-size: 24px;
+  color: #d23b32;
+}
+
+/* ========== 7. WHITEBOARD ========== */
+/* white board with a thick grey frame */
+.whiteboard {
+  background-color: white;
+  border: 12px solid #c9ced2;
+  border-radius: 10px;
+  padding: 24px;
+}
+
+/* marker tray picture under the board */
+.tray {
+  display: block;
+  width: 92%;
+  margin: 0 auto;
+}
+
+/* something on the left, something on the right */
+.board-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.clock-date {
+  font-family: 'Kalam', cursive;
+  font-weight: 700;
+  font-size: 20px;
+  color: #2457a6;
+}
+
+.clock-time {
+  font-family: 'Caveat Brush', cursive;
+  font-size: 52px;
+}
+
+/* today's hours with a dashed line above and below */
+.today-row {
+  margin: 16px 0;
+  padding: 12px 0;
+  border-top: 2px dashed #d9dcda;
+  border-bottom: 2px dashed #d9dcda;
+}
+
+.today-row h2 {
+  font-size: 32px;
+}
+
+.today-hours {
+  font-family: 'Caveat Brush', cursive;
+  font-size: 34px;
+  color: #d23b32;
+}
+
+/* month name with arrows on each side */
+.cal-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.month-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.month-btn img {
+  width: 22px;
+}
+
+.month-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.cal-month {
+  flex: 1;
+  text-align: center;
+  font-family: 'Kalam', cursive;
+  font-weight: 700;
+  font-size: 18px;
+  color: #5c636a;
+}
+
+/* calendar: 7 boxes in each row */
+.calendar {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+}
+
+/* every box has a thin grey border */
+.cal-head,
+.cal-empty,
+.cal-day {
+  border: 1px solid #d9dcda;
+  text-align: center;
+}
+
+.cal-head {
+  font-family: 'Kalam', cursive;
+  font-weight: 700;
+  color: #d23b32;
+}
+
+.cal-day {
+  background: none;
+  font-family: 'Kalam', cursive;
+  font-weight: 700;
+  font-size: 19px;
+  height: 40px;
+  cursor: pointer;
+}
+
+/* days that passed, or when nobody works, are grey */
+.off-day {
+  color: #c4c8cb;
+  cursor: default;
+}
+
+/* the day you clicked is yellow */
+.picked-day {
+  background-color: #fff7d1;
+}
+
+/* today has a red circle around it (picture) */
+.today-day {
+  background-image: url('/images/circle.svg');
+  background-size: 90% 80%;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.legend {
+  margin-top: 8px;
+  font-size: 13px;
+  color: #5c636a;
+}
+
+/* hours for the day you clicked */
+.cal-info {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 12px;
+  padding: 10px 14px;
+  background-color: #eaf0f8;
+  border-radius: 6px;
+}
+
+/* ========== 8. HOW IT WORKS ========== */
+/* card, arrow, card, arrow, card */
+.steps {
+  display: grid;
+  grid-template-columns: 1fr 70px 1fr 70px 1fr;
+  align-items: center;
+}
+
+/* the arrow picture points left, so we flip it */
+.step-arrow {
+  width: 70px;
+  transform: scaleX(-1);
+}
+
+/* ========== 9. OUR CUTS ========== */
+/* 3 cards in each row */
+.prices {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 24px;
+}
+
+/* time on the left, price on the right */
+.price-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px dashed #d9dcda;
+}
+
+.time-tag {
+  background-color: #fff7d1;
+  border-radius: 20px;
+  padding: 4px 12px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.price {
+  font-family: 'Caveat Brush', cursive;
+  font-size: 40px;
+  color: #d23b32;
+}
+
+/* ========== 10. MEET THE BARBERS ========== */
+/* arrow button, barber card, arrow button */
+.carousel {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 24px;
+}
+
+.arrow-btn {
+  background-color: white;
+  border: 2px solid #1f2327;
+  border-radius: 50%;
+  padding: 12px;
+  cursor: pointer;
+}
+
+.arrow-btn img {
+  width: 28px;
+}
+
+/* picture on the left, info on the right */
+.barber-slide {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  width: 640px;
+  text-align: left;
+}
+
+.photo {
+  width: 200px;
+  border: 2px solid #1f2327;
+  border-radius: 12px;
+}
+
+.barber-info h3 {
+  font-size: 44px;
+}
+
+.barber-info .btn {
+  margin-top: 16px;
+}
+
+/* ========== 11. GOOD TO KNOW ========== */
+/* 4 cards in a row */
+.info {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 1fr;
+  gap: 24px;
+}
+
+/* ========== 12. RED STRIP ========== */
+/* pole picture, text and button in one row */
+.ready {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+/* pushes the button to the right side */
+.ready .btn {
+  margin-left: auto;
+}
+
+/* barber pole picture on a white box so it shows on the red */
+.pole {
+  height: 90px;
+  background-color: white;
+  border-radius: 12px;
+  padding: 8px 14px;
+}
+
+/* ========== 13. FOOTER ========== */
+.footer {
+  border-top: 3px solid #d23b32;
+  text-align: center;
+  padding: 32px;
+}
+
+.footer-logo {
+  height: 80px;
+}
+
+/* ========== 14. WHEN YOU SCROLL ========== */
+/* titles and cards fade in and slide up when they come on screen */
+.reveal {
+  animation: slide-in linear both;
+  animation-timeline: view();
+  animation-range: entry 0% entry 80%;
+}
+
+/* the pole stripes under the nav bar grow as you scroll down */
+.scroll-bar {
+  animation: grow linear both;
+  animation-timeline: scroll();
+}
+
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(48px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes grow {
+  from {
+    width: 0%;
+  }
+  to {
+    width: 100%;
+  }
+}
+
+/* ========== 18. SMALL SCREENS ========== */
+/* tablets */
+@media (max-width: 1000px) {
+  .hero {
+    grid-template-columns: 1fr;
+  }
+
+  .prices,
+  .info {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* phones: everything in one column */
+@media (max-width: 700px) {
+  section {
+    padding: 48px 0;
+  }
+
+  .navbar-inside,
+  .barber-slide,
+  .ready {
+    flex-direction: column;
+  }
+
+  h1 {
+    font-size: 60px;
+  }
+
+  .steps,
+  .prices,
+  .info {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .step-arrow {
+    display: none;
+  }
+
+  .barber-slide {
+    width: auto;
+    text-align: center;
+  }
+
+  .ready .btn {
+    margin-left: 0;
+  }
+}

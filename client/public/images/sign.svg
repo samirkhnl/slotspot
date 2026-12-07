@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="230" viewBox="0 0 320 230">
+  <!-- string from the nail to the sign -->
+  <path d="M50 92 L160 16 L270 92" fill="none" stroke="#5c636a" stroke-width="3" stroke-linejoin="round"/>
+  <!-- nail -->
+  <circle cx="160" cy="14" r="7" fill="#1f2327"/>
+  <!-- the sign: white board with a black frame -->
+  <rect x="10" y="80" width="300" height="140" rx="14" fill="#ffffff" stroke="#1f2327" stroke-width="10"/>
+  <!-- thin red line inside -->
+  <rect x="26" y="96" width="268" height="108" rx="6" fill="none" stroke="#d23b32" stroke-width="3"/>
+  <!-- screws where the string is tied -->
+  <circle cx="50" cy="92" r="4" fill="#5c636a"/>
+  <circle cx="270" cy="92" r="4" fill="#5c636a"/>
+</svg>

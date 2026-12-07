@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="34" viewBox="0 0 440 34">
+  <!-- the metal shelf under the whiteboard -->
+  <rect x="0" y="18" width="440" height="14" rx="4" fill="#c9ced2"/>
+  <rect x="0" y="28" width="440" height="4" rx="2" fill="#aeb4b8"/>
+  <!-- red marker -->
+  <rect x="250" y="8" width="44" height="11" rx="5" fill="#ffffff" stroke="#aeb4b8"/>
+  <rect x="290" y="8" width="18" height="11" rx="4" fill="#d23b32"/>
+  <!-- blue marker -->
+  <rect x="318" y="8" width="44" height="11" rx="5" fill="#ffffff" stroke="#aeb4b8"/>
+  <rect x="358" y="8" width="18" height="11" rx="4" fill="#2457a6"/>
+  <!-- black marker -->
+  <rect x="386" y="8" width="38" height="11" rx="5" fill="#ffffff" stroke="#aeb4b8"/>
+  <rect x="418" y="8" width="16" height="11" rx="4" fill="#1f2327"/>
+  <!-- eraser -->
+  <rect x="30" y="2" width="70" height="17" rx="3" fill="#2457a6"/>
+  <rect x="30" y="13" width="70" height="6" rx="2" fill="#5c636a"/>
+</svg>

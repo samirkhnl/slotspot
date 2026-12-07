@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="8" viewBox="0 0 36 8">
+  <!-- barber pole stripes for the scroll bar: red, white, blue, white (repeats across) -->
+  <rect width="36" height="8" fill="#ffffff"/>
+  <path d="M0 8 L6 0 H12 L6 8 Z" fill="#d23b32"/>
+  <path d="M18 8 L24 0 H30 L24 8 Z" fill="#2457a6"/>
+</svg>
