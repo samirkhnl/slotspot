@@ -63,6 +63,12 @@ function getUser(req, db) {
   return user || null;
 }
 
+// Is the logged-in user the owner?
+function isOwner(req, db) {
+  const user = getUser(req, db);
+  return user && user.role === 'owner';
+}
+
 // Checks if a barber can do a service at this date and time.
 // Returns a message saying what's wrong, or '' if the time is fine.
 // skipId: a booking to ignore (used when moving that same booking to a new time)
@@ -116,10 +122,50 @@ app.post('/api/services', (req, res) => {
   if (!(Number(price) >= 0)) return res.status(400).json({ error: 'Price must be 0 or more' });
 
   const db = readDb();
+  if (!isOwner(req, db)) return res.status(403).json({ error: 'Only the owner can add services' });
   const service = { id: nextId(db.services), name, description, duration: Number(duration), price: Number(price) };
   db.services.push(service);
   writeDb(db);
   res.status(201).json(service);
+});
+
+// Edit a service
+// body: same as adding one
+app.put('/api/services/:id', (req, res) => {
+  const { name, description = '', duration, price } = req.body || {};
+  if (!name) return res.status(400).json({ error: 'Name is required' });
+  if (!(Number(duration) > 0)) return res.status(400).json({ error: 'Duration must be more than 0 minutes' });
+  if (!(Number(price) >= 0)) return res.status(400).json({ error: 'Price must be 0 or more' });
+
+  const db = readDb();
+  if (!isOwner(req, db)) return res.status(403).json({ error: 'Only the owner can edit services' });
+  const service = db.services.find((s) => s.id === Number(req.params.id));
+  if (!service) return res.status(404).json({ error: 'Service not found' });
+
+  service.name = name;
+  service.description = description;
+  service.duration = Number(duration);
+  service.price = Number(price);
+  writeDb(db);
+  res.json(service);
+});
+
+// Remove a service (owner only)
+app.delete('/api/services/:id', (req, res) => {
+  const db = readDb();
+  if (!isOwner(req, db)) return res.status(403).json({ error: 'Only the owner can remove services' });
+
+  const newList = [];
+  for (const s of db.services) {
+    if (s.id !== Number(req.params.id)) newList.push(s);
+  }
+  if (newList.length === db.services.length) {
+    return res.status(404).json({ error: 'Service not found' });
+  }
+
+  db.services = newList;
+  writeDb(db);
+  res.json({ ok: true });
 });
 
 // List all barbers
@@ -139,10 +185,53 @@ app.post('/api/barbers', (req, res) => {
   if (end <= start) return res.status(400).json({ error: 'End time must be after start time' });
 
   const db = readDb();
+  if (!isOwner(req, db)) return res.status(403).json({ error: 'Only the owner can add barbers' });
   const barber = { id: nextId(db.barbers), name, days, start, end };
   db.barbers.push(barber);
   writeDb(db);
   res.status(201).json(barber);
+});
+
+// Edit a barber (name, working days and hours)
+// body: same as adding one
+app.put('/api/barbers/:id', (req, res) => {
+  const { name, days, start, end } = req.body || {};
+  if (!name) return res.status(400).json({ error: 'Name is required' });
+  if (!Array.isArray(days) || !days.every((d) => Number.isInteger(d) && d >= 0 && d <= 6)) {
+    return res.status(400).json({ error: 'Days must be a list of numbers from 0 (Sunday) to 6 (Saturday)' });
+  }
+  if (!isTime(start) || !isTime(end)) return res.status(400).json({ error: 'Times must look like 09:00' });
+  if (end <= start) return res.status(400).json({ error: 'End time must be after start time' });
+
+  const db = readDb();
+  if (!isOwner(req, db)) return res.status(403).json({ error: 'Only the owner can edit barbers' });
+  const barber = db.barbers.find((b) => b.id === Number(req.params.id));
+  if (!barber) return res.status(404).json({ error: 'Barber not found' });
+
+  barber.name = name;
+  barber.days = days;
+  barber.start = start;
+  barber.end = end;
+  writeDb(db);
+  res.json(barber);
+});
+
+// Remove a barber (owner only)
+app.delete('/api/barbers/:id', (req, res) => {
+  const db = readDb();
+  if (!isOwner(req, db)) return res.status(403).json({ error: 'Only the owner can remove barbers' });
+
+  const newList = [];
+  for (const b of db.barbers) {
+    if (b.id !== Number(req.params.id)) newList.push(b);
+  }
+  if (newList.length === db.barbers.length) {
+    return res.status(404).json({ error: 'Barber not found' });
+  }
+
+  db.barbers = newList;
+  writeDb(db);
+  res.json({ ok: true });
 });
 
 // Open time slots for a barber, service and day
@@ -194,7 +283,8 @@ app.get('/api/bookings', (req, res) => {
 });
 
 // Book an appointment
-// body: { "name": "Alex", "phone": "705-555-0101", "barberId": 1, "serviceId": 2, "date": "2026-12-08", "time": "10:00" }
+// body: { "name": "Alex", "phone": "705-555-0101", "barberId": 1, "serviceId": 2, "date": "2026-12-08", "time": "10:00", "source": "instagram" }
+// source = where the customer came from (instagram, facebook, tiktok, x). If missing it is "direct".
 app.post('/api/bookings', (req, res) => {
   const { name, phone, barberId, serviceId, date, time } = req.body || {};
   const db = readDb();
@@ -218,6 +308,13 @@ app.post('/api/bookings', (req, res) => {
     return res.status(400).json({ error: problem });
   }
 
+  // where did the customer come from?
+  let source = 'direct';
+  const platforms = ['instagram', 'facebook', 'tiktok', 'x'];
+  if (req.body.source && platforms.includes(String(req.body.source).toLowerCase())) {
+    source = String(req.body.source).toLowerCase();
+  }
+
   // All good, save it
   // if the customer is logged in, remember who made the booking
   const user = getUser(req, db);
@@ -232,6 +329,7 @@ app.post('/api/bookings', (req, res) => {
     time,
     end: toTime(toMinutes(time) + service.duration),
     status: 'booked',
+    source: source,
   };
   db.bookings.push(booking);
   writeDb(db);
@@ -307,6 +405,7 @@ app.get('/api/stats', (req, res) => {
   let cancelled = 0;
   let money = 0;
   const perBarber = {};
+  const perSource = {};
 
   for (const booking of db.bookings) {
     if (booking.status === 'cancelled') {
@@ -324,6 +423,11 @@ app.get('/api/stats', (req, res) => {
     const name = barber ? barber.name : 'Unknown';
     if (!perBarber[name]) perBarber[name] = 0;
     perBarber[name]++;
+
+    // count bookings from each platform
+    const source = booking.source || 'direct';
+    if (!perSource[source]) perSource[source] = 0;
+    perSource[source]++;
   }
 
   res.json({
@@ -332,6 +436,7 @@ app.get('/api/stats', (req, res) => {
     cancelled: cancelled,
     money: money,
     perBarber: perBarber,
+    perSource: perSource,
   });
 });
 
@@ -372,6 +477,9 @@ app.patch('/api/bookings/:id/reschedule', (req, res) => {
 
   const barber = db.barbers.find((b) => b.id === booking.barberId);
   const service = db.services.find((s) => s.id === booking.serviceId);
+  if (!barber || !service) {
+    return res.status(400).json({ error: 'That barber or service was removed, please make a new booking' });
+  }
 
   // same checks as a new booking, but ignore this booking's own old time
   const problem = checkTime(db, barber, service, date, time, booking.id);
