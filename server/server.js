@@ -41,6 +41,12 @@ function toTime(minutes) {
 }
 
 // Passwords are stored as "salt:hash", never as plain text
+function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const hash = crypto.scryptSync(password, salt, 64).toString('hex');
+  return salt + ':' + hash;
+}
+
 function checkPassword(password, stored) {
   const [salt, hash] = stored.split(':');
   const attempt = crypto.scryptSync(password, salt, 64);
@@ -49,6 +55,13 @@ function checkPassword(password, stored) {
 
 // Logged-in users: token -> user id. Kept in memory, so restarting the server logs everyone out.
 const sessions = new Map();
+
+// Find the logged-in user from the "Authorization: Bearer <token>" header (or null)
+function getUser(req, db) {
+  const token = (req.headers.authorization || '').replace('Bearer ', '');
+  const user = db.users.find((u) => u.id === sessions.get(token));
+  return user || null;
+}
 
 const app = express();
 app.use(cors()); // lets the React website (on another port) call this server
@@ -164,6 +177,35 @@ app.post('/api/bookings', (req, res) => {
   res.status(201).json(booking);
 });
 
+// Register a new customer
+// body: { "name": "Sam", "email": "sam@example.com", "phone": "705-555-0199", "password": "secret123" }
+app.post('/api/register', (req, res) => {
+  const { name, email, phone, password } = req.body || {};
+  if (!name || !email || !phone || !password) {
+    return res.status(400).json({ error: 'Please fill in name, email, phone and password' });
+  }
+  if (!String(email).includes('@')) {
+    return res.status(400).json({ error: 'Please enter a real email' });
+  }
+  if (String(password).length < 6) {
+    return res.status(400).json({ error: 'Password must be at least 6 characters' });
+  }
+
+  const db = readDb();
+  const cleanEmail = String(email).toLowerCase();
+  if (db.users.find((u) => u.email === cleanEmail)) {
+    return res.status(409).json({ error: 'That email is already registered' });
+  }
+
+  // new accounts are always customers
+  const user = { id: nextId(db.users), name, email: cleanEmail, phone, password: hashPassword(String(password)), role: 'customer' };
+  db.users.push(user);
+  writeDb(db);
+
+  const { password: _, ...safeUser } = user;
+  res.status(201).json(safeUser);
+});
+
 // Log in
 // body: { "email": "mike@slotspot.ca", "password": "password123" }
 // Gives back a token. Send it on later requests as the header  Authorization: Bearer <token>
@@ -184,8 +226,7 @@ app.post('/api/login', (req, res) => {
 
 // Who am I? Checks the token and returns the logged-in user
 app.get('/api/me', (req, res) => {
-  const token = (req.headers.authorization || '').replace('Bearer ', '');
-  const user = readDb().users.find((u) => u.id === sessions.get(token));
+  const user = getUser(req, readDb());
   if (!user) return res.status(401).json({ error: 'Please log in' });
 
   const { password: _, ...safeUser } = user;
@@ -195,9 +236,8 @@ app.get('/api/me', (req, res) => {
 // Booking stats for the owner
 app.get('/api/stats', (req, res) => {
   // only the owner can see this
-  const token = (req.headers.authorization || '').replace('Bearer ', '');
   const db = readDb();
-  const user = db.users.find((u) => u.id === sessions.get(token));
+  const user = getUser(req, db);
   if (!user || user.role !== 'owner') {
     return res.status(403).json({ error: 'Only the owner can see stats' });
   }
