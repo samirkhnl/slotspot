@@ -329,6 +329,39 @@ app.patch('/api/bookings/:id/cancel', (req, res) => {
   res.json(booking);
 });
 
+// Move a booking to a new date and time
+// body: { "date": "2026-12-09", "time": "14:00" }
+app.patch('/api/bookings/:id/reschedule', (req, res) => {
+  const { date, time } = req.body || {};
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '') || !isTime(time)) {
+    return res.status(400).json({ error: 'Date must look like 2026-12-08 and time like 10:00' });
+  }
+
+  const db = readDb();
+  const booking = db.bookings.find((b) => b.id === Number(req.params.id));
+  if (!booking) {
+    return res.status(404).json({ error: 'Booking not found' });
+  }
+  if (booking.status === 'cancelled') {
+    return res.status(400).json({ error: 'This booking is cancelled' });
+  }
+
+  const barber = db.barbers.find((b) => b.id === booking.barberId);
+  const service = db.services.find((s) => s.id === booking.serviceId);
+
+  // same checks as a new booking, but ignore this booking's own old time
+  const problem = checkTime(db, barber, service, date, time, booking.id);
+  if (problem) {
+    return res.status(400).json({ error: problem });
+  }
+
+  booking.date = date;
+  booking.time = time;
+  booking.end = toTime(toMinutes(time) + service.duration);
+  writeDb(db);
+  res.json(booking);
+});
+
 app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`);
 });
