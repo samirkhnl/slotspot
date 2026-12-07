@@ -868,6 +868,53 @@ section {
   color: white;
 }
 
+/* ========== 17. DASHBOARD ========== */
+/* 3 number cards in a row */
+.stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 24px;
+  margin-top: 24px;
+}
+
+.stats h3 {
+  font-size: 48px;
+  color: #d23b32;
+}
+
+/* two cards side by side */
+.two-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin-top: 24px;
+}
+
+.left {
+  text-align: left;
+}
+
+.sub-title {
+  margin-top: 48px;
+}
+
+/* the 7 day tick boxes in one row */
+.days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.form .day-box {
+  font-weight: normal;
+  margin: 0;
+}
+
+.form .day-box input {
+  width: auto;
+  margin-right: 4px;
+}
+
 /* ========== 18. SMALL SCREENS ========== */
 /* tablets */
 @media (max-width: 1000px) {
@@ -903,7 +950,9 @@ section {
 
   .steps,
   .prices,
-  .info {
+  .info,
+  .stats,
+  .two-cols {
     grid-template-columns: 1fr;
     gap: 20px;
   }

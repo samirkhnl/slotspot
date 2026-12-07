@@ -5,6 +5,8 @@ import Calendar from './Calendar.jsx';
 import LoginPage from './LoginPage.jsx';
 import BookPage from './BookPage.jsx';
 import MyBookings from './MyBookings.jsx';
+import BarberView from './BarberView.jsx';
+import OwnerView from './OwnerView.jsx';
 
 // day numbers from the backend (0 = Sunday) turned into short names
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -16,7 +18,7 @@ function getShopTime() {
 
 
 function App() {
-  // which page we are on: home, book, login or mybookings
+  // which page we are on: home, book, login, mybookings, barber or owner
   const [page, setPage] = useState('home');
 
   // who is logged in (null = nobody)
@@ -51,8 +53,9 @@ function App() {
   // after logging in, go to the right page for that person
   function handleLogin(newUser) {
     setUser(newUser);
-    if (newUser.role === 'customer') setPage('mybookings');
-    else setPage('home');
+    if (newUser.role === 'owner') setPage('owner');
+    else if (newUser.role === 'barber') setPage('barber');
+    else setPage('mybookings');
   }
 
   function logOut() {
@@ -174,6 +177,16 @@ function App() {
             {role === 'customer' && (
               <button className={navClass('mybookings')} onClick={() => setPage('mybookings')}>
                 My bookings
+              </button>
+            )}
+            {role === 'barber' && (
+              <button className={navClass('barber')} onClick={() => setPage('barber')}>
+                My schedule
+              </button>
+            )}
+            {role === 'owner' && (
+              <button className={navClass('owner')} onClick={() => setPage('owner')}>
+                Dashboard
               </button>
             )}
             {user === null && (
@@ -442,6 +455,16 @@ function App() {
             )}
             {page === 'mybookings' && (
               <MyBookings services={services} barbers={barbers} bookings={bookings} setBookings={setBookings} user={user} />
+            )}
+            {page === 'barber' && <BarberView services={services} bookings={bookings} user={user} />}
+            {page === 'owner' && (
+              <OwnerView
+                services={services}
+                setServices={setServices}
+                barbers={barbers}
+                setBarbers={setBarbers}
+                bookings={bookings}
+              />
             )}
           </div>
         </main>
