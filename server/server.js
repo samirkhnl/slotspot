@@ -190,6 +190,48 @@ app.get('/api/me', (req, res) => {
   res.json(safeUser);
 });
 
+// Booking stats for the owner
+app.get('/api/stats', (req, res) => {
+  // only the owner can see this
+  const token = (req.headers.authorization || '').replace('Bearer ', '');
+  const db = readDb();
+  const user = db.users.find((u) => u.id === sessions.get(token));
+  if (!user || user.role !== 'owner') {
+    return res.status(403).json({ error: 'Only the owner can see stats' });
+  }
+
+  let booked = 0;
+  let cancelled = 0;
+  let money = 0;
+  const perBarber = {};
+
+  for (const booking of db.bookings) {
+    if (booking.status === 'cancelled') {
+      cancelled++;
+      continue;
+    }
+    booked++;
+
+    // add up the price of the service
+    const service = db.services.find((s) => s.id === booking.serviceId);
+    if (service) money += service.price;
+
+    // count bookings for each barber
+    const barber = db.barbers.find((b) => b.id === booking.barberId);
+    const name = barber ? barber.name : 'Unknown';
+    if (!perBarber[name]) perBarber[name] = 0;
+    perBarber[name]++;
+  }
+
+  res.json({
+    total: db.bookings.length,
+    booked: booked,
+    cancelled: cancelled,
+    money: money,
+    perBarber: perBarber,
+  });
+});
+
 // Cancel a booking
 // We keep it in the file but mark it cancelled, so the time is free again
 app.patch('/api/bookings/:id/cancel', (req, res) => {
