@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { todayDate, toMinutes, weekdayOf } from './shared.js';
-import { sampleServices, sampleBarbers, sampleUsers, sampleBookings } from './data.js';
+import { sampleUsers, sampleBookings } from './data.js';
+import { api } from './api.js';
 import Calendar from './Calendar.jsx';
 import LoginPage from './LoginPage.jsx';
 import BookPage from './BookPage.jsx';
@@ -24,10 +25,12 @@ function App() {
   // who is logged in (null = nobody)
   const [user, setUser] = useState(null);
 
-  // all the data, starting with the sample data from data.js
-  // (later this will come from the backend)
-  const [services, setServices] = useState(sampleServices);
-  const [barbers, setBarbers] = useState(sampleBarbers);
+  // services and barbers come from the backend (loaded below)
+  const [services, setServices] = useState([]);
+  const [barbers, setBarbers] = useState([]);
+  const [loadError, setLoadError] = useState('');
+
+  // users and bookings still use the sample data from data.js for now
   const [users, setUsers] = useState(sampleUsers);
   const [bookings, setBookings] = useState(sampleBookings);
 
@@ -40,8 +43,21 @@ function App() {
   // the day the user clicked on the home page calendar (starts as today)
   const [pickedDate, setPickedDate] = useState(todayDate());
 
+  // load services and barbers from the backend once, when the app starts
   useEffect(() => {
-    const timer = setInterval(() => setNow(getShopTime()), 30000);
+    async function loadData() {
+      try {
+        setServices(await api('/services'));
+        setBarbers(await api('/barbers'));
+      } catch (err) {
+        setLoadError('Could not reach the server. Is it running?');
+      }
+    }
+    loadData();
+  }, []);
+
+  useEffect(() => {
+    const timer =setInterval(() => setNow(getShopTime()), 30000);
     return () => clearInterval(timer); // stop the timer if the app closes
   }, []);
 
@@ -204,6 +220,13 @@ function App() {
         {/* barber pole bar that fills up as you scroll down the page */}
         <div className="scroll-bar"></div>
       </header>
+
+      {/* shows up only if services and barbers could not be loaded */}
+      {loadError !== '' && (
+        <div className="container">
+          <p className="error">{loadError}</p>
+        </div>
+      )}
 
       {/* ==================== HOME PAGE ==================== */}
       {page === 'home' && (
