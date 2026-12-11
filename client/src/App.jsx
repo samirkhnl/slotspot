@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { todayDate, toMinutes, weekdayOf } from './shared.js';
-import { sampleUsers, sampleBookings } from './data.js';
+import { sampleBookings } from './data.js';
 import { api } from './api.js';
 import Calendar from './Calendar.jsx';
 import LoginPage from './LoginPage.jsx';
@@ -30,8 +30,7 @@ function App() {
   const [barbers, setBarbers] = useState([]);
   const [loadError, setLoadError] = useState('');
 
-  // users and bookings still use the sample data from data.js for now
-  const [users, setUsers] = useState(sampleUsers);
+  // bookings still use the sample data from data.js for now
   const [bookings, setBookings] = useState(sampleBookings);
 
   // current time, updated every 30 seconds
@@ -54,6 +53,17 @@ function App() {
       }
     }
     loadData();
+
+    // if a token was saved, ask the backend who it belongs to (stays logged in after a refresh)
+    async function loadUser() {
+      if (localStorage.getItem('token') === null) return;
+      try {
+        setUser(await api('/me'));
+      } catch (err) {
+        localStorage.removeItem('token'); // the token is old (the server was restarted)
+      }
+    }
+    loadUser();
   }, []);
 
   useEffect(() => {
@@ -75,6 +85,7 @@ function App() {
   }
 
   function logOut() {
+    localStorage.removeItem('token');
     setUser(null);
     setPage('home');
   }
@@ -472,7 +483,7 @@ function App() {
       {page !== 'home' && (
         <main className="plain">
           <div className="container">
-            {page === 'login' && <LoginPage users={users} setUsers={setUsers} onLogin={handleLogin} />}
+            {page === 'login' && <LoginPage onLogin={handleLogin} />}
             {page === 'book' && (
               <BookPage services={services} barbers={barbers} bookings={bookings} setBookings={setBookings} user={user} />
             )}

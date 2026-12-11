@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { cleanPhone, isPhoneOk, nextId } from './shared.js';
+import { cleanPhone, isPhoneOk } from './shared.js';
+import { api } from './api.js';
 
 // Log in page. New customers can make an account here too.
-// For now it checks the sample accounts in data.js (later: the backend).
+// The backend checks the email and password.
 function LoginPage(props) {
   // false = log in form, true = make an account form
   const [registering, setRegistering] = useState(false);
@@ -16,20 +17,19 @@ function LoginPage(props) {
   // true = show the password as letters, false = show dots
   const [showPassword, setShowPassword] = useState(false);
 
-  // look for an account with this email and password
-  function logIn() {
-    for (let i = 0; i < props.users.length; i++) {
-      const user = props.users[i];
-      if (user.email === email.toLowerCase() && user.password === password) {
-        props.onLogin(user);
-        return;
-      }
+  // ask the backend to log in. It gives back a token and the user.
+  async function logIn() {
+    try {
+      const data = await api('/login', 'POST', { email: email, password: password });
+      localStorage.setItem('token', data.token); // remember who is logged in
+      props.onLogin(data.user);
+    } catch (err) {
+      setError(err.message);
     }
-    setError('Wrong email or password');
   }
 
-  // make a new customer account, then log in with it
-  function register() {
+  // make a new customer account on the backend, then log in with it
+  async function register() {
     if (name === '' || phone === '' || email === '' || password === '') {
       setError('Please fill in name, phone, email and password');
       return;
@@ -42,25 +42,14 @@ function LoginPage(props) {
       setError('Password must be at least 6 characters');
       return;
     }
-    for (let i = 0; i < props.users.length; i++) {
-      if (props.users[i].email === email.toLowerCase()) {
-        setError('That email is already registered');
-        return;
-      }
-    }
 
-    const newUser = {
-      id: nextId(props.users),
-      name: name,
-      email: email.toLowerCase(),
-      phone: phone,
-      password: password,
-      role: 'customer',
-    };
-    const list = props.users.slice();
-    list.push(newUser);
-    props.setUsers(list);
-    props.onLogin(newUser);
+    try {
+      await api('/register', 'POST', { name: name, phone: phone, email: email, password: password });
+    } catch (err) {
+      setError(err.message); // like "That email is already registered"
+      return;
+    }
+    await logIn();
   }
 
   function handleSubmit(e) {
@@ -114,7 +103,7 @@ function LoginPage(props) {
         </button>
       </form>
 
-      {/* test accounts, so you can try every view (remove when the backend is connected) */}
+      {/* test accounts from server/db.json, so you can try every view */}
       {!registering && (
         <p className="small">
           Test accounts (password: password123): owner@slotspot.ca, mike@slotspot.ca, jay@slotspot.ca, alex@example.com

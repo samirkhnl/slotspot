@@ -14,7 +14,8 @@ function BookPage(props) {
   let startPhone = '';
   if (props.user !== null) {
     startName = props.user.name;
-    startPhone = props.user.phone;
+    // some accounts have no phone saved (like the test accounts)
+    if (props.user.phone) startPhone = props.user.phone;
   }
   const [name, setName] = useState(startName);
   const [phone, setPhone] = useState(startPhone);

@@ -16,15 +16,6 @@ export const sampleBarbers = [
   { id: 2, name: 'Jay', days: [2, 3, 4, 5, 6], start: '11:00', end: '19:00' },
 ];
 
-// test accounts (all use the password "password123")
-// the real backend keeps passwords scrambled, this is only for trying the pages
-export const sampleUsers = [
-  { id: 1, name: 'Owner', email: 'owner@slotspot.ca', phone: '', password: 'password123', role: 'owner' },
-  { id: 2, name: 'Mike', email: 'mike@slotspot.ca', phone: '', password: 'password123', role: 'barber', barberId: 1 },
-  { id: 3, name: 'Jay', email: 'jay@slotspot.ca', phone: '', password: 'password123', role: 'barber', barberId: 2 },
-  { id: 4, name: 'Alex', email: 'alex@example.com', phone: '705-555-0101', password: 'password123', role: 'customer' },
-];
-
 // a few bookings so the pages are not empty
 export const sampleBookings = [
   { id: 1, userId: 4, name: 'Alex', phone: '705-555-0101', barberId: 1, serviceId: 1, date: '2026-12-08', time: '10:00', end: '10:30', status: 'booked', source: 'instagram' },
