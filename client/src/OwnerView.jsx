@@ -8,6 +8,10 @@ const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 function OwnerView(props) {
   const [error, setError] = useState('');
 
+  // each form shows its own message right above its button, so the owner can see it
+  const [serviceError, setServiceError] = useState('');
+  const [barberError, setBarberError] = useState('');
+
   // form for a new cut
   const [serviceName, setServiceName] = useState('');
   const [duration, setDuration] = useState('');
@@ -39,9 +43,9 @@ function OwnerView(props) {
 
   async function addService(e) {
     e.preventDefault(); // stop the page from reloading
-    setError('');
+    setServiceError('');
     if (serviceName === '' || Number(duration) <= 0 || Number(price) <= 0) {
-      setError('Please fill in the cut name, minutes and price');
+      setServiceError('Please fill in the cut name, minutes and price');
       return;
     }
     try {
@@ -51,7 +55,7 @@ function OwnerView(props) {
       list.push(saved);
       props.setServices(list);
     } catch (err) {
-      setError(err.message);
+      setServiceError(err.message);
       return;
     }
     setServiceName('');
@@ -61,9 +65,9 @@ function OwnerView(props) {
 
   async function addBarber(e) {
     e.preventDefault();
-    setError('');
+    setBarberError('');
     if (barberName === '' || days.length === 0 || start >= end) {
-      setError('Please fill in the barber name, pick working days, and make sure they start before they end');
+      setBarberError('Please fill in the barber name, pick working days, and make sure they start before they end');
       return;
     }
     try {
@@ -72,7 +76,7 @@ function OwnerView(props) {
       list.push(saved);
       props.setBarbers(list);
     } catch (err) {
-      setError(err.message);
+      setBarberError(err.message);
       return;
     }
     setBarberName('');
@@ -90,22 +94,22 @@ function OwnerView(props) {
 
   // remove a cut on the backend, then from the list on the page
   async function removeService(id) {
-    setError('');
+    setServiceError('');
     try {
       await api('/services/' + id, 'DELETE');
       props.setServices(removeFrom(props.services, id));
     } catch (err) {
-      setError(err.message);
+      setServiceError(err.message);
     }
   }
 
   async function removeBarber(id) {
-    setError('');
+    setBarberError('');
     try {
       await api('/barbers/' + id, 'DELETE');
       props.setBarbers(removeFrom(props.barbers, id));
     } catch (err) {
-      setError(err.message);
+      setBarberError(err.message);
     }
   }
 
@@ -125,6 +129,7 @@ function OwnerView(props) {
   return (
     <div>
       <h2 className="title">Dashboard</h2>
+      {error !== '' && <p className="error">{error}</p>}
 
       {/* ---------- numbers (shown once they are loaded) ---------- */}
       {stats !== null && (
@@ -199,8 +204,6 @@ function OwnerView(props) {
         </table>
       )}
 
-      {error !== '' && <p className="error">{error}</p>}
-
       {/* ---------- cuts and barbers ---------- */}
       <div className="two-cols">
         <div className="card left">
@@ -221,6 +224,7 @@ function OwnerView(props) {
             <input type="number" value={duration} onChange={(e) => setDuration(e.target.value)} />
             <label>Price ($)</label>
             <input type="number" value={price} onChange={(e) => setPrice(e.target.value)} />
+            {serviceError !== '' && <p className="error">{serviceError}</p>}
             <button className="btn btn-red" type="submit">
               Add cut
             </button>
@@ -257,6 +261,7 @@ function OwnerView(props) {
             <label>Ends</label>
             <input type="time" value={end} onChange={(e) => setEnd(e.target.value)} />
 
+            {barberError !== '' && <p className="error">{barberError}</p>}
             <button className="btn btn-red" type="submit">
               Add barber
             </button>
