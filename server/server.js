@@ -118,6 +118,30 @@ function upcomingCount(db, field, id) {
   return count;
 }
 
+// Checks the boxes for a cut. Returns a message saying what's wrong, or '' if it's fine.
+// Used when adding and when editing a cut.
+function checkService(name, duration, price) {
+  if (!name) return 'Name is required';
+  if (!(Number(duration) > 0)) return 'Duration must be more than 0 minutes';
+  if (!(Number(price) >= 0)) return 'Price must be 0 or more';
+  return '';
+}
+
+// Checks the boxes for a barber. Returns a message saying what's wrong, or '' if it's fine.
+// Used when adding and when editing a barber.
+function checkBarber(name, days, start, end) {
+  if (!name) return 'Name is required';
+  if (!Array.isArray(days)) return 'Days must be a list of numbers from 0 (Sunday) to 6 (Saturday)';
+  for (const d of days) {
+    if (!Number.isInteger(d) || d < 0 || d > 6) {
+      return 'Days must be a list of numbers from 0 (Sunday) to 6 (Saturday)';
+    }
+  }
+  if (!isTime(start) || !isTime(end)) return 'Times must look like 09:00';
+  if (end <= start) return 'End time must be after start time';
+  return '';
+}
+
 // Checks if a barber can do a service at this date and time.
 // Returns a message saying what's wrong, or '' if the time is fine.
 // skipId: a booking to ignore (used when moving that same booking to a new time)
@@ -174,9 +198,8 @@ app.get('/api/services', (req, res) => {
 // body: { "name": "Line Up", "description": "...", "duration": 15, "price": 10 }
 app.post('/api/services', (req, res) => {
   const { name, description = '', duration, price } = req.body || {};
-  if (!name) return res.status(400).json({ error: 'Name is required' });
-  if (!(Number(duration) > 0)) return res.status(400).json({ error: 'Duration must be more than 0 minutes' });
-  if (!(Number(price) >= 0)) return res.status(400).json({ error: 'Price must be 0 or more' });
+  const problem = checkService(name, duration, price);
+  if (problem) return res.status(400).json({ error: problem });
 
   const db = readDb();
   if (!isOwner(req, db)) return res.status(403).json({ error: 'Only the owner can add services' });
@@ -190,9 +213,8 @@ app.post('/api/services', (req, res) => {
 // body: same as adding one
 app.put('/api/services/:id', (req, res) => {
   const { name, description = '', duration, price } = req.body || {};
-  if (!name) return res.status(400).json({ error: 'Name is required' });
-  if (!(Number(duration) > 0)) return res.status(400).json({ error: 'Duration must be more than 0 minutes' });
-  if (!(Number(price) >= 0)) return res.status(400).json({ error: 'Price must be 0 or more' });
+  const problem = checkService(name, duration, price);
+  if (problem) return res.status(400).json({ error: problem });
 
   const db = readDb();
   if (!isOwner(req, db)) return res.status(403).json({ error: 'Only the owner can edit services' });
@@ -240,12 +262,8 @@ app.get('/api/barbers', (req, res) => {
 // body: { "name": "Sam", "days": [1, 2, 3], "start": "10:00", "end": "16:00", "email": "sam@slotspot.ca", "password": "secret123" }
 app.post('/api/barbers', (req, res) => {
   const { name, days, start, end, email, password } = req.body || {};
-  if (!name) return res.status(400).json({ error: 'Name is required' });
-  if (!Array.isArray(days) || !days.every((d) => Number.isInteger(d) && d >= 0 && d <= 6)) {
-    return res.status(400).json({ error: 'Days must be a list of numbers from 0 (Sunday) to 6 (Saturday)' });
-  }
-  if (!isTime(start) || !isTime(end)) return res.status(400).json({ error: 'Times must look like 09:00' });
-  if (end <= start) return res.status(400).json({ error: 'End time must be after start time' });
+  const problem = checkBarber(name, days, start, end);
+  if (problem) return res.status(400).json({ error: problem });
 
   if (!email || !String(email).includes('@')) return res.status(400).json({ error: 'Please enter a real email for the barber' });
   if (!password || String(password).length < 6) return res.status(400).json({ error: 'Password must be at least 6 characters' });
@@ -272,12 +290,8 @@ app.post('/api/barbers', (req, res) => {
 // body: same as adding one
 app.put('/api/barbers/:id', (req, res) => {
   const { name, days, start, end } = req.body || {};
-  if (!name) return res.status(400).json({ error: 'Name is required' });
-  if (!Array.isArray(days) || !days.every((d) => Number.isInteger(d) && d >= 0 && d <= 6)) {
-    return res.status(400).json({ error: 'Days must be a list of numbers from 0 (Sunday) to 6 (Saturday)' });
-  }
-  if (!isTime(start) || !isTime(end)) return res.status(400).json({ error: 'Times must look like 09:00' });
-  if (end <= start) return res.status(400).json({ error: 'End time must be after start time' });
+  const problem = checkBarber(name, days, start, end);
+  if (problem) return res.status(400).json({ error: problem });
 
   const db = readDb();
   if (!isOwner(req, db)) return res.status(403).json({ error: 'Only the owner can edit barbers' });
