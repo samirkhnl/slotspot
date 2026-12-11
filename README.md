@@ -34,6 +34,17 @@ The data is kept in `server/db.json`. It is made from `server/db.sample.json` th
 time the server starts, so it is not in git. To start over with clean data, stop the
 server, delete `server/db.json` and start it again.
 
+## Tests
+
+```
+cd server
+npm test
+```
+
+35 tests for the server: logging in, booking rules, double booking, past dates, who can
+cancel or move a booking, and the owner-only actions. They start their own copy of the
+server on port 4100 with a fresh copy of the sample data, so your `db.json` is not changed.
+
 ## Test accounts
 
 All use the password `password123`.

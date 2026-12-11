@@ -6,7 +6,8 @@ const path = require('path');
 const crypto = require('crypto');
 
 const PORT = process.env.PORT || 4000;
-const DB_FILE = path.join(__dirname, 'db.json');
+// the tests set DB_FILE so they use their own copy and never touch the real data
+const DB_FILE = process.env.DB_FILE || path.join(__dirname, 'db.json');
 const SAMPLE_FILE = path.join(__dirname, 'db.sample.json');
 
 // db.json is not in git (it changes every time someone books).
