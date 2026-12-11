@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { findItem, findName, nextId, sortByTime } from './shared.js';
+import { useEffect, useState } from 'react';
+import { api } from './api.js';
+import { findName } from './shared.js';
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -18,58 +19,62 @@ function OwnerView(props) {
   const [start, setStart] = useState('09:00');
   const [end, setEnd] = useState('17:00');
 
-  // ---------- stats (same rules as the backend's /api/stats) ----------
-  let booked = 0;
-  let cancelled = 0;
-  let money = 0;
-  const perBarber = {}; // like { Mike: 2, Jay: 1 }
-  const perSource = {}; // like { instagram: 2, direct: 1 }
-  for (let i = 0; i < props.bookings.length; i++) {
-    const booking = props.bookings[i];
-    if (booking.status === 'cancelled') {
-      cancelled++;
-      continue;
+  // stats and all bookings come from the backend (only the owner can see them)
+  const [stats, setStats] = useState(null);
+  const [allBookings, setAllBookings] = useState([]);
+
+  async function loadBookings() {
+    try {
+      setStats(await api('/stats'));
+      setAllBookings(await api('/bookings')); // already earliest first
+    } catch (err) {
+      setError(err.message);
     }
-    booked++;
-
-    const service = findItem(props.services, booking.serviceId);
-    if (service !== null) money += service.price;
-
-    const name = findName(props.barbers, booking.barberId);
-    if (!perBarber[name]) perBarber[name] = 0;
-    perBarber[name]++;
-
-    if (!perSource[booking.source]) perSource[booking.source] = 0;
-    perSource[booking.source]++;
   }
 
-  const allBookings = sortByTime(props.bookings);
+  // load them once when the page opens
+  useEffect(() => {
+    loadBookings();
+  }, []);
 
-  function addService(e) {
+  async function addService(e) {
     e.preventDefault(); // stop the page from reloading
     setError('');
     if (serviceName === '' || Number(duration) <= 0 || Number(price) <= 0) {
       setError('Please fill in the cut name, minutes and price');
       return;
     }
-    const list = props.services.slice();
-    list.push({ id: nextId(list), name: serviceName, description: '', duration: Number(duration), price: Number(price) });
-    props.setServices(list);
+    try {
+      // the backend gives back the new cut with its id
+      const saved = await api('/services', 'POST', { name: serviceName, description: '', duration: Number(duration), price: Number(price) });
+      const list = props.services.slice();
+      list.push(saved);
+      props.setServices(list);
+    } catch (err) {
+      setError(err.message);
+      return;
+    }
     setServiceName('');
     setDuration('');
     setPrice('');
   }
 
-  function addBarber(e) {
+  async function addBarber(e) {
     e.preventDefault();
     setError('');
     if (barberName === '' || days.length === 0 || start >= end) {
       setError('Please fill in the barber name, pick working days, and make sure they start before they end');
       return;
     }
-    const list = props.barbers.slice();
-    list.push({ id: nextId(list), name: barberName, days: days, start: start, end: end });
-    props.setBarbers(list);
+    try {
+      const saved = await api('/barbers', 'POST', { name: barberName, days: days, start: start, end: end });
+      const list = props.barbers.slice();
+      list.push(saved);
+      props.setBarbers(list);
+    } catch (err) {
+      setError(err.message);
+      return;
+    }
     setBarberName('');
     setDays([]);
   }
@@ -81,6 +86,27 @@ function OwnerView(props) {
       if (list[i].id !== id) newList.push(list[i]);
     }
     return newList;
+  }
+
+  // remove a cut on the backend, then from the list on the page
+  async function removeService(id) {
+    setError('');
+    try {
+      await api('/services/' + id, 'DELETE');
+      props.setServices(removeFrom(props.services, id));
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function removeBarber(id) {
+    setError('');
+    try {
+      await api('/barbers/' + id, 'DELETE');
+      props.setBarbers(removeFrom(props.barbers, id));
+    } catch (err) {
+      setError(err.message);
+    }
   }
 
   // tick or untick a working day for the new barber
@@ -100,40 +126,44 @@ function OwnerView(props) {
     <div>
       <h2 className="title">Dashboard</h2>
 
-      {/* ---------- numbers ---------- */}
-      <div className="stats">
-          <div className="card">
-            <p>Bookings</p>
-            <h3>{booked}</h3>
+      {/* ---------- numbers (shown once they are loaded) ---------- */}
+      {stats !== null && (
+        <div>
+          <div className="stats">
+            <div className="card">
+              <p>Bookings</p>
+              <h3>{stats.booked}</h3>
+            </div>
+            <div className="card">
+              <p>Cancelled</p>
+              <h3>{stats.cancelled}</h3>
+            </div>
+            <div className="card">
+              <p>Money earned</p>
+              <h3>${stats.money}</h3>
+            </div>
           </div>
-          <div className="card">
-            <p>Cancelled</p>
-            <h3>{cancelled}</h3>
-          </div>
-          <div className="card">
-            <p>Money earned</p>
-            <h3>${money}</h3>
-          </div>
-      </div>
 
-      <div className="two-cols">
-          <div className="card left">
-            <h3>Bookings per barber</h3>
-            {Object.keys(perBarber).map((name) => (
-              <p key={name}>
-                {name}: {perBarber[name]}
-              </p>
-            ))}
+          <div className="two-cols">
+            <div className="card left">
+              <h3>Bookings per barber</h3>
+              {Object.keys(stats.perBarber).map((name) => (
+                <p key={name}>
+                  {name}: {stats.perBarber[name]}
+                </p>
+              ))}
+            </div>
+            <div className="card left">
+              <h3>Where customers came from</h3>
+              {Object.keys(stats.perSource).map((source) => (
+                <p key={source}>
+                  {source}: {stats.perSource[source]}
+                </p>
+              ))}
+            </div>
           </div>
-          <div className="card left">
-            <h3>Where customers came from</h3>
-            {Object.keys(perSource).map((source) => (
-              <p key={source}>
-                {source}: {perSource[source]}
-              </p>
-            ))}
-          </div>
-      </div>
+        </div>
+      )}
 
       {/* ---------- all bookings ---------- */}
       <h3 className="sub-title">All bookings</h3>
@@ -178,7 +208,7 @@ function OwnerView(props) {
           {props.services.map((service) => (
             <p key={service.id}>
               {service.name} - ${service.price} ({service.duration} min){' '}
-              <button className="link-btn" onClick={() => props.setServices(removeFrom(props.services, service.id))}>
+              <button className="link-btn" onClick={() => removeService(service.id)}>
                 Remove
               </button>
             </p>
@@ -202,7 +232,7 @@ function OwnerView(props) {
           {props.barbers.map((barber) => (
             <p key={barber.id}>
               {barber.name} ({barber.start} to {barber.end}){' '}
-              <button className="link-btn" onClick={() => props.setBarbers(removeFrom(props.barbers, barber.id))}>
+              <button className="link-btn" onClick={() => removeBarber(barber.id)}>
                 Remove
               </button>
             </p>

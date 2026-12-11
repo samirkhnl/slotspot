@@ -51,22 +51,6 @@ export function findName(list, id) {
   return item.name;
 }
 
-// the next free id: biggest id + 1
-export function nextId(list) {
-  let biggest = 0;
-  for (let i = 0; i < list.length; i++) {
-    if (list[i].id > biggest) biggest = list[i].id;
-  }
-  return biggest + 1;
-}
-
-// earliest booking first
-export function sortByTime(bookings) {
-  const list = bookings.slice(); // copy, so the original list is not changed
-  list.sort((a, b) => (a.date + a.time < b.date + b.time ? -1 : 1));
-  return list;
-}
-
 // Open times for one barber, cut and day, from the backend.
 // skipId: a booking to ignore (the one being moved to a new time), 0 = none
 export async function loadOpenTimes(barberId, serviceId, date, skipId) {

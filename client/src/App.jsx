@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { todayDate, toMinutes, weekdayOf } from './shared.js';
-import { sampleBookings } from './data.js';
 import { api } from './api.js';
 import Calendar from './Calendar.jsx';
 import LoginPage from './LoginPage.jsx';
@@ -30,8 +29,6 @@ function App() {
   const [barbers, setBarbers] = useState([]);
   const [loadError, setLoadError] = useState('');
 
-  // bookings still use the sample data from data.js for the owner view (for now)
-  const [bookings] = useState(sampleBookings);
 
   // current time, updated every 30 seconds
   const [now, setNow] = useState(getShopTime());
@@ -497,7 +494,6 @@ function App() {
                 setServices={setServices}
                 barbers={barbers}
                 setBarbers={setBarbers}
-                bookings={bookings}
               />
             )}
           </div>
