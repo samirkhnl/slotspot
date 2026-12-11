@@ -27,6 +27,24 @@ function isTime(value) {
   return /^([01]\d|2[0-3]):[0-5]\d$/.test(value || '');
 }
 
+// "2026-12-08" style dates, and the day must really exist (no Feb 31)
+function isDate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value || '')) return false;
+  const d = new Date(value + 'T00:00:00');
+  // JavaScript turns Feb 31 into Mar 3, so check the day didn't change
+  const back = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  return back === value;
+}
+
+// Today's date and the time right now at the shop (Toronto time zone)
+function todayDate() {
+  return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
+}
+
+function nowTime() {
+  return new Date().toLocaleTimeString('en-GB', { timeZone: 'America/Toronto', hour: '2-digit', minute: '2-digit' });
+}
+
 // "09:30" -> 570 (minutes since midnight), makes time maths easy
 function toMinutes(time) {
   const [h, m] = time.split(':').map(Number);
@@ -85,6 +103,14 @@ function canChange(user, booking) {
 function checkTime(db, barber, service, date, time, skipId) {
   const start = toMinutes(time);
   const end = start + service.duration;
+
+  // can't book a time that has already passed
+  if (date < todayDate()) {
+    return 'That day has already passed';
+  }
+  if (date === todayDate() && start <= toMinutes(nowTime())) {
+    return 'That time has already passed';
+  }
 
   // the barber works that day, and the whole appointment fits in their hours
   const day = new Date(`${date}T00:00:00`).getDay(); // 0 = Sunday
@@ -249,8 +275,8 @@ app.delete('/api/barbers/:id', (req, res) => {
 // add &skipId=5 when moving booking 5, so its own old time counts as free
 app.get('/api/slots', (req, res) => {
   const { barberId, serviceId, date } = req.query;
-  if (!barberId || !serviceId || !/^\d{4}-\d{2}-\d{2}$/.test(date || '')) {
-    return res.status(400).json({ error: 'Please give barberId, serviceId and a date like 2026-12-08' });
+  if (!barberId || !serviceId || !isDate(date)) {
+    return res.status(400).json({ error: 'Please give barberId, serviceId and a real date like 2026-12-08' });
   }
 
   const db = readDb();
@@ -306,8 +332,8 @@ app.post('/api/bookings', (req, res) => {
   if (!name || !phone || !barberId || !serviceId || !date || !time) {
     return res.status(400).json({ error: 'Please fill in name, phone, barber, service, date and time' });
   }
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !isTime(time)) {
-    return res.status(400).json({ error: 'Date must look like 2026-12-08 and time like 10:00' });
+  if (!isDate(date) || !isTime(time)) {
+    return res.status(400).json({ error: 'Please give a real date like 2026-12-08 and a time like 10:00' });
   }
   const barber = db.barbers.find((b) => b.id === Number(barberId));
   const service = db.services.find((s) => s.id === Number(serviceId));
@@ -485,8 +511,8 @@ app.patch('/api/bookings/:id/cancel', (req, res) => {
 // body: { "date": "2026-12-09", "time": "14:00" }
 app.patch('/api/bookings/:id/reschedule', (req, res) => {
   const { date, time } = req.body || {};
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '') || !isTime(time)) {
-    return res.status(400).json({ error: 'Date must look like 2026-12-08 and time like 10:00' });
+  if (!isDate(date) || !isTime(time)) {
+    return res.status(400).json({ error: 'Please give a real date like 2026-12-08 and a time like 10:00' });
   }
 
   const db = readDb();
