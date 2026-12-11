@@ -97,6 +97,18 @@ function canChange(user, booking) {
   return false;
 }
 
+// How many bookings from today on are still booked for this barber or cut?
+// field is 'barberId' or 'serviceId'
+function upcomingCount(db, field, id) {
+  let count = 0;
+  for (const b of db.bookings) {
+    if (b[field] === id && b.status === 'booked' && b.date >= todayDate()) {
+      count++;
+    }
+  }
+  return count;
+}
+
 // Checks if a barber can do a service at this date and time.
 // Returns a message saying what's wrong, or '' if the time is fine.
 // skipId: a booking to ignore (used when moving that same booking to a new time)
@@ -191,6 +203,12 @@ app.delete('/api/services/:id', (req, res) => {
   const db = readDb();
   if (!isOwner(req, db)) return res.status(403).json({ error: 'Only the owner can remove services' });
 
+  // don't remove a cut that people are still booked for
+  const count = upcomingCount(db, 'serviceId', Number(req.params.id));
+  if (count > 0) {
+    return res.status(400).json({ error: 'This cut has ' + count + ' upcoming booking(s). Cancel them first.' });
+  }
+
   const newList = [];
   for (const s of db.services) {
     if (s.id !== Number(req.params.id)) newList.push(s);
@@ -257,6 +275,12 @@ app.delete('/api/barbers/:id', (req, res) => {
   const db = readDb();
   if (!isOwner(req, db)) return res.status(403).json({ error: 'Only the owner can remove barbers' });
 
+  // don't remove a barber who still has customers booked
+  const count = upcomingCount(db, 'barberId', Number(req.params.id));
+  if (count > 0) {
+    return res.status(400).json({ error: 'This barber has ' + count + ' upcoming booking(s). Cancel them first.' });
+  }
+
   const newList = [];
   for (const b of db.barbers) {
     if (b.id !== Number(req.params.id)) newList.push(b);
@@ -266,6 +290,14 @@ app.delete('/api/barbers/:id', (req, res) => {
   }
 
   db.barbers = newList;
+
+  // the barber's login is removed too, so they can't log in anymore
+  const users = [];
+  for (const u of db.users) {
+    if (u.barberId !== Number(req.params.id)) users.push(u);
+  }
+  db.users = users;
+
   writeDb(db);
   res.json({ ok: true });
 });
@@ -459,7 +491,7 @@ app.get('/api/stats', (req, res) => {
 
     // count bookings for each barber
     const barber = db.barbers.find((b) => b.id === booking.barberId);
-    const name = barber ? barber.name : 'Unknown';
+    const name = barber ? barber.name : 'Removed';
     if (!perBarber[name]) perBarber[name] = 0;
     perBarber[name]++;
 
