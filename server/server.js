@@ -7,6 +7,14 @@ const crypto = require('crypto');
 
 const PORT = process.env.PORT || 4000;
 const DB_FILE = path.join(__dirname, 'db.json');
+const SAMPLE_FILE = path.join(__dirname, 'db.sample.json');
+
+// db.json is not in git (it changes every time someone books).
+// The first time the server starts, make it from the clean starting data in db.sample.json.
+if (!fs.existsSync(DB_FILE)) {
+  fs.copyFileSync(SAMPLE_FILE, DB_FILE);
+  console.log('Made db.json from db.sample.json');
+}
 
 // The "database" is just a JSON file. Read it, change it, write it back.
 function readDb() {
