@@ -69,6 +69,16 @@ function isOwner(req, db) {
   return user && user.role === 'owner';
 }
 
+// Can this user cancel or move this booking?
+// The owner can change any booking, a barber only their own, a customer only the ones they made.
+function canChange(user, booking) {
+  if (user === null) return false;
+  if (user.role === 'owner') return true;
+  if (user.role === 'barber' && booking.barberId === user.barberId) return true;
+  if (user.role === 'customer' && booking.userId === user.id) return true;
+  return false;
+}
+
 // Checks if a barber can do a service at this date and time.
 // Returns a message saying what's wrong, or '' if the time is fine.
 // skipId: a booking to ignore (used when moving that same booking to a new time)
@@ -452,6 +462,16 @@ app.patch('/api/bookings/:id/cancel', (req, res) => {
   if (!booking) {
     return res.status(404).json({ error: 'Booking not found' });
   }
+
+  // must be logged in, and it must be your booking
+  const user = getUser(req, db);
+  if (user === null) {
+    return res.status(401).json({ error: 'Please log in' });
+  }
+  if (!canChange(user, booking)) {
+    return res.status(403).json({ error: 'You can only cancel your own bookings' });
+  }
+
   if (booking.status === 'cancelled') {
     return res.status(400).json({ error: 'This booking is already cancelled' });
   }
@@ -474,6 +494,16 @@ app.patch('/api/bookings/:id/reschedule', (req, res) => {
   if (!booking) {
     return res.status(404).json({ error: 'Booking not found' });
   }
+
+  // must be logged in, and it must be your booking
+  const user = getUser(req, db);
+  if (user === null) {
+    return res.status(401).json({ error: 'Please log in' });
+  }
+  if (!canChange(user, booking)) {
+    return res.status(403).json({ error: 'You can only move your own bookings' });
+  }
+
   if (booking.status === 'cancelled') {
     return res.status(400).json({ error: 'This booking is cancelled' });
   }
