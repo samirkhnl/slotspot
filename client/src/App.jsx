@@ -30,8 +30,8 @@ function App() {
   const [barbers, setBarbers] = useState([]);
   const [loadError, setLoadError] = useState('');
 
-  // bookings still use the sample data from data.js for now
-  const [bookings, setBookings] = useState(sampleBookings);
+  // bookings still use the sample data from data.js for the owner view (for now)
+  const [bookings] = useState(sampleBookings);
 
   // current time, updated every 30 seconds
   const [now, setNow] = useState(getShopTime());
@@ -485,12 +485,12 @@ function App() {
           <div className="container">
             {page === 'login' && <LoginPage onLogin={handleLogin} />}
             {page === 'book' && (
-              <BookPage services={services} barbers={barbers} bookings={bookings} setBookings={setBookings} user={user} />
+              <BookPage services={services} barbers={barbers} user={user} />
             )}
             {page === 'mybookings' && (
-              <MyBookings services={services} barbers={barbers} bookings={bookings} setBookings={setBookings} user={user} />
+              <MyBookings services={services} barbers={barbers} />
             )}
-            {page === 'barber' && <BarberView services={services} bookings={bookings} user={user} />}
+            {page === 'barber' && <BarberView services={services} user={user} />}
             {page === 'owner' && (
               <OwnerView
                 services={services}

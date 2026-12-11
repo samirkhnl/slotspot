@@ -236,6 +236,7 @@ app.delete('/api/barbers/:id', (req, res) => {
 
 // Open time slots for a barber, service and day
 // example: /api/slots?barberId=1&serviceId=2&date=2026-12-08
+// add &skipId=5 when moving booking 5, so its own old time counts as free
 app.get('/api/slots', (req, res) => {
   const { barberId, serviceId, date } = req.query;
   if (!barberId || !serviceId || !/^\d{4}-\d{2}-\d{2}$/.test(date || '')) {
@@ -249,11 +250,13 @@ app.get('/api/slots', (req, res) => {
     return res.status(404).json({ error: 'Barber or service not found' });
   }
 
+  const skipId = req.query.skipId ? Number(req.query.skipId) : null;
+
   // try every 15 minutes from start to end of the barber's day
   const slots = [];
   for (let t = toMinutes(barber.start); t + service.duration <= toMinutes(barber.end); t += 15) {
     const time = toTime(t);
-    if (checkTime(db, barber, service, date, time, null) === '') {
+    if (checkTime(db, barber, service, date, time, skipId) === '') {
       slots.push(time);
     }
   }

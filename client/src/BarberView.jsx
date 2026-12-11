@@ -1,16 +1,28 @@
-import { useState } from 'react';
-import { findName, sortByTime, todayDate } from './shared.js';
+import { useEffect, useState } from 'react';
+import { api } from './api.js';
+import { findName, todayDate } from './shared.js';
 
 // Barber view: a barber sees their own bookings for one day
 function BarberView(props) {
   const [date, setDate] = useState(todayDate());
 
   // this barber's bookings on the picked day, earliest first
-  const list = [];
-  const all = sortByTime(props.bookings);
-  for (let i = 0; i < all.length; i++) {
-    if (all[i].barberId === props.user.barberId && all[i].date === date) list.push(all[i]);
-  }
+  // (the backend only sends back this barber's own bookings)
+  const [list, setList] = useState([]);
+  const [error, setError] = useState('');
+
+  // load them again every time the day changes
+  useEffect(() => {
+    async function loadBookings() {
+      setError('');
+      try {
+        setList(await api('/bookings?date=' + date));
+      } catch (err) {
+        setError(err.message);
+      }
+    }
+    loadBookings();
+  }, [date]);
 
   // count the ones that are not cancelled
   let count = 0;
@@ -30,6 +42,7 @@ function BarberView(props) {
         <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
       </div>
 
+      {error !== '' && <p className="error">{error}</p>}
       {list.length === 0 && <p className="hello">No bookings on this day.</p>}
 
       {list.length > 0 && (

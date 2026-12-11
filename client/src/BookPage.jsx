@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Calendar from './Calendar.jsx';
-import { cleanPhone, findItem, getOpenTimes, isPhoneOk, nextId, niceDate, toMinutes, toTime, weekdayOf } from './shared.js';
+import { api } from './api.js';
+import { cleanPhone, findItem, isPhoneOk, loadOpenTimes, niceDate, weekdayOf } from './shared.js';
 
 // Booking page in 4 steps: cut, barber, day and time, your details
 function BookPage(props) {
@@ -28,11 +29,22 @@ function BookPage(props) {
   const service = findItem(props.services, serviceId);
   const barber = findItem(props.barbers, barberId);
 
-  // open times for the picked cut, barber and day
-  let times = [];
-  if (service !== null && barber !== null && date !== '') {
-    times = getOpenTimes(barber, service, date, props.bookings, 0);
-  }
+  // open times for the picked cut, barber and day (from the backend)
+  const [times, setTimes] = useState([]);
+
+  // load the open times again every time the cut, barber or day changes
+  useEffect(() => {
+    async function getTimes() {
+      setTimes([]);
+      if (serviceId === 0 || barberId === 0 || date === '') return;
+      try {
+        setTimes(await loadOpenTimes(barberId, serviceId, date, 0));
+      } catch (err) {
+        setError(err.message);
+      }
+    }
+    getTimes();
+  }, [serviceId, barberId, date]);
 
   // on the calendar, the days the barber doesn't work are greyed out
   function isClosed(day) {
@@ -51,7 +63,7 @@ function BookPage(props) {
     setTime('');
   }
 
-  function book() {
+  async function book() {
     setError('');
     if (service === null || barber === null || date === '' || time === '') {
       setError('Please pick a cut, a barber, a day and a time.');
@@ -71,26 +83,23 @@ function BookPage(props) {
     if (source === null) source = 'direct';
 
     const newBooking = {
-      id: nextId(props.bookings),
-      userId: props.user !== null ? props.user.id : null,
       name: name,
       phone: phone,
       barberId: barberId,
       serviceId: serviceId,
       date: date,
       time: time,
-      end: toTime(toMinutes(time) + service.duration),
-      status: 'booked',
       source: source,
     };
 
-    // add it to the list of bookings
-    const list = props.bookings.slice();
-    list.push(newBooking);
-    props.setBookings(list);
-
-    setDone(newBooking); // show the "you're booked" card
-    window.scrollTo(0, 0);
+    // send it to the backend. It checks the time is still free (someone else may have just taken it).
+    try {
+      const saved = await api('/bookings', 'POST', newBooking);
+      setDone(saved); // show the "you're booked" card
+      window.scrollTo(0, 0);
+    } catch (err) {
+      setError(err.message);
+    }
   }
 
   // start again from step 1

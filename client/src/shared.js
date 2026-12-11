@@ -1,4 +1,5 @@
 // small helpers that every page uses
+import { api } from './api.js';
 
 // today's date at the shop, like "2026-12-07"
 export function todayDate() {
@@ -66,29 +67,18 @@ export function sortByTime(bookings) {
   return list;
 }
 
-// Open times for one barber, cut and day. Same rules as the backend:
-// every 15 minutes, inside the barber's hours, not already booked.
-// skipId: a booking to ignore (the one being moved to a new time)
-export function getOpenTimes(barber, service, date, bookings, skipId) {
+// Open times for one barber, cut and day, from the backend.
+// skipId: a booking to ignore (the one being moved to a new time), 0 = none
+export async function loadOpenTimes(barberId, serviceId, date, skipId) {
+  let path = '/slots?barberId=' + barberId + '&serviceId=' + serviceId + '&date=' + date;
+  if (skipId !== 0) path = path + '&skipId=' + skipId;
+  const all = await api(path);
+
+  // today: leave out times that already passed
   const times = [];
-  if (!barber.days.includes(weekdayOf(date))) return times; // barber is off that day
-
-  for (let start = toMinutes(barber.start); start + service.duration <= toMinutes(barber.end); start += 15) {
-    const end = start + service.duration;
-
-    // today: skip times that already passed
-    if (date === todayDate() && toTime(start) <= timeNow()) continue;
-
-    // is the barber busy at this time?
-    let busy = false;
-    for (let i = 0; i < bookings.length; i++) {
-      const b = bookings[i];
-      if (b.id === skipId || b.status === 'cancelled') continue;
-      if (b.barberId !== barber.id || b.date !== date) continue;
-      if (start < toMinutes(b.end) && toMinutes(b.time) < end) busy = true;
-    }
-
-    if (!busy) times.push(toTime(start));
+  for (let i = 0; i < all.length; i++) {
+    if (date === todayDate() && all[i] <= timeNow()) continue;
+    times.push(all[i]);
   }
   return times;
 }
