@@ -227,10 +227,10 @@ app.get('/api/barbers', (req, res) => {
   res.json(readDb().barbers);
 });
 
-// Add a new barber
-// body: { "name": "Sam", "days": [1, 2, 3], "start": "10:00", "end": "16:00" }
+// Add a new barber, and a login for them
+// body: { "name": "Sam", "days": [1, 2, 3], "start": "10:00", "end": "16:00", "email": "sam@slotspot.ca", "password": "secret123" }
 app.post('/api/barbers', (req, res) => {
-  const { name, days, start, end } = req.body || {};
+  const { name, days, start, end, email, password } = req.body || {};
   if (!name) return res.status(400).json({ error: 'Name is required' });
   if (!Array.isArray(days) || !days.every((d) => Number.isInteger(d) && d >= 0 && d <= 6)) {
     return res.status(400).json({ error: 'Days must be a list of numbers from 0 (Sunday) to 6 (Saturday)' });
@@ -238,10 +238,23 @@ app.post('/api/barbers', (req, res) => {
   if (!isTime(start) || !isTime(end)) return res.status(400).json({ error: 'Times must look like 09:00' });
   if (end <= start) return res.status(400).json({ error: 'End time must be after start time' });
 
+  if (!email || !String(email).includes('@')) return res.status(400).json({ error: 'Please enter a real email for the barber' });
+  if (!password || String(password).length < 6) return res.status(400).json({ error: 'Password must be at least 6 characters' });
+
   const db = readDb();
   if (!isOwner(req, db)) return res.status(403).json({ error: 'Only the owner can add barbers' });
+  const cleanEmail = String(email).toLowerCase();
+  if (db.users.find((u) => u.email === cleanEmail)) {
+    return res.status(409).json({ error: 'That email is already registered' });
+  }
+
   const barber = { id: nextId(db.barbers), name, days, start, end };
   db.barbers.push(barber);
+
+  // the barber logs in with this email and password to see their schedule
+  const user = { id: nextId(db.users), name, email: cleanEmail, phone: '', password: hashPassword(String(password)), role: 'barber', barberId: barber.id };
+  db.users.push(user);
+
   writeDb(db);
   res.status(201).json(barber);
 });

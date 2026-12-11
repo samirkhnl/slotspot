@@ -22,6 +22,8 @@ function OwnerView(props) {
   const [days, setDays] = useState([]);
   const [start, setStart] = useState('09:00');
   const [end, setEnd] = useState('17:00');
+  const [barberEmail, setBarberEmail] = useState('');
+  const [barberPassword, setBarberPassword] = useState('');
 
   // stats and all bookings come from the backend (only the owner can see them)
   const [stats, setStats] = useState(null);
@@ -70,8 +72,12 @@ function OwnerView(props) {
       setBarberError('Please fill in the barber name, pick working days, and make sure they start before they end');
       return;
     }
+    if (barberEmail === '' || barberPassword.length < 6) {
+      setBarberError('Please give the barber an email and a password (6 or more characters) to log in with');
+      return;
+    }
     try {
-      const saved = await api('/barbers', 'POST', { name: barberName, days: days, start: start, end: end });
+      const saved = await api('/barbers', 'POST', { name: barberName, days: days, start: start, end: end, email: barberEmail, password: barberPassword });
       const list = props.barbers.slice();
       list.push(saved);
       props.setBarbers(list);
@@ -81,6 +87,8 @@ function OwnerView(props) {
     }
     setBarberName('');
     setDays([]);
+    setBarberEmail('');
+    setBarberPassword('');
   }
 
   // remove one item (cut or barber) from a list
@@ -260,6 +268,11 @@ function OwnerView(props) {
             <input type="time" value={start} onChange={(e) => setStart(e.target.value)} />
             <label>Ends</label>
             <input type="time" value={end} onChange={(e) => setEnd(e.target.value)} />
+
+            <label>Login email</label>
+            <input type="email" value={barberEmail} onChange={(e) => setBarberEmail(e.target.value)} />
+            <label>Login password</label>
+            <input type="password" value={barberPassword} onChange={(e) => setBarberPassword(e.target.value)} />
 
             {barberError !== '' && <p className="error">{barberError}</p>}
             <button className="btn btn-red" type="submit">
