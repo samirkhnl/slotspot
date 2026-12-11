@@ -1,0 +1,7 @@
+{
+  "name": "slotspot",
+  "scripts": {
+    "setup": "cd server && npm install && cd ../client && npm install",
+    "start": "node server/server.js & cd client && npm run dev"
+  }
+}
