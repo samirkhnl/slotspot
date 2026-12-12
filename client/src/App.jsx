@@ -198,7 +198,7 @@ function App() {
                 Book
               </button>
             )}
-            {role === 'customer' && (
+            {(role === '' || role === 'customer') && (
               <button className={navClass('mybookings')} onClick={() => setPage('mybookings')}>
                 My bookings
               </button>
@@ -485,7 +485,7 @@ function App() {
               <BookPage services={services} barbers={barbers} user={user} />
             )}
             {page === 'mybookings' && (
-              <MyBookings services={services} barbers={barbers} />
+              <MyBookings services={services} barbers={barbers} user={user} />
             )}
             {page === 'barber' && <BarberView services={services} user={user} />}
             {page === 'owner' && (

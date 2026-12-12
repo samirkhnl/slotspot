@@ -1,10 +1,16 @@
 import { useEffect, useState } from 'react';
 import Calendar from './Calendar.jsx';
 import { api } from './api.js';
-import { findItem, findName, loadOpenTimes, niceDate, todayDate, weekdayOf } from './shared.js';
+import { cleanPhone, findItem, findName, loadOpenTimes, niceDate, todayDate, weekdayOf } from './shared.js';
 
-// My bookings: a customer sees their bookings and can change the time or cancel
+// My bookings: a customer sees their bookings and can change the time or cancel.
+// A guest (not logged in) types their phone number and booking code to find their booking.
 function MyBookings(props) {
+  const isGuest = props.user === null;
+  const [guestPhone, setGuestPhone] = useState('');
+  const [guestCode, setGuestCode] = useState('');
+  const [found, setFound] = useState(false); // has the guest found their booking?
+
   // the booking we are moving to a new time (null = not moving any)
   const [moving, setMoving] = useState(null);
   const [moveDate, setMoveDate] = useState('');
@@ -16,21 +22,42 @@ function MyBookings(props) {
 
   async function loadBookings() {
     try {
-      setMine(await api('/bookings'));
+      if (isGuest) {
+        setMine(await api('/bookings/find', 'POST', { phone: guestPhone, code: guestCode }));
+      } else {
+        setMine(await api('/bookings'));
+      }
     } catch (err) {
       setError(err.message);
     }
   }
 
-  // load them once when the page opens
+  // load them once when the page opens (guests first fill in the form)
   useEffect(() => {
-    loadBookings();
+    if (!isGuest) loadBookings();
   }, []);
+
+  async function findGuestBooking(e) {
+    e.preventDefault();
+    setError('');
+    try {
+      setMine(await api('/bookings/find', 'POST', { phone: guestPhone, code: guestCode }));
+      setFound(true);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  // guests send their booking code with every change
+  function codePart() {
+    if (isGuest) return { code: guestCode };
+    return {};
+  }
 
   async function cancel(id) {
     setError('');
     try {
-      await api('/bookings/' + id + '/cancel', 'PATCH');
+      await api('/bookings/' + id + '/cancel', 'PATCH', codePart());
       loadBookings();
     } catch (err) {
       setError(err.message);
@@ -71,7 +98,10 @@ function MyBookings(props) {
   async function moveTo(time) {
     setError('');
     try {
-      await api('/bookings/' + moving.id + '/reschedule', 'PATCH', { date: moveDate, time: time });
+      const body = codePart();
+      body.date = moveDate;
+      body.time = time;
+      await api('/bookings/' + moving.id + '/reschedule', 'PATCH', body);
       setMoving(null);
       loadBookings();
     } catch (err) {
@@ -83,8 +113,24 @@ function MyBookings(props) {
     <div>
       <h2 className="title">My bookings</h2>
 
-      {error !== '' && <p className="error">{error}</p>}
-      {mine.length === 0 && <p className="hello">You have no bookings yet.</p>}
+      {/* guests: find the booking with phone number and booking code */}
+      {isGuest && !found && (
+        <form className="form" onSubmit={findGuestBooking}>
+          <p className="hello">Booked without an account? Enter the phone number you booked with and your booking code.</p>
+          <label>Phone</label>
+          <input type="tel" placeholder="705-555-0101" maxLength={12} value={guestPhone} onChange={(e) => setGuestPhone(cleanPhone(e.target.value))} />
+          <label>Booking code</label>
+          <input value={guestCode} onChange={(e) => setGuestCode(e.target.value.trim().toUpperCase())} />
+          {error !== '' && <p className="error">{error}</p>}
+          <button className="btn btn-red" type="submit">
+            Find my booking
+          </button>
+          <p className="small">Have an account? Log in to see all your bookings.</p>
+        </form>
+      )}
+
+      {!(isGuest && !found) && error !== '' && <p className="error">{error}</p>}
+      {!isGuest && mine.length === 0 && <p className="hello">You have no bookings yet.</p>}
 
       <div className="list">
         {mine.map((booking) => (

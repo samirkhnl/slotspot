@@ -26,9 +26,27 @@ function writeDb(data) {
   fs.writeFileSync(DB_FILE, JSON.stringify(data, null, 2));
 }
 
-// Next id = biggest id in the list + 1
-function nextId(list) {
-  return list.length ? Math.max(...list.map((item) => item.id)) + 1 : 1;
+// Gives the next id for a list ('users', 'barbers', 'services' or 'bookings').
+// The counters in db.lastIds only go up, so a removed item's id is never given out again.
+// (If the biggest id was reused, an old login or old bookings would point at the new item.)
+function nextId(db, listName) {
+  if (!db.lastIds) db.lastIds = {};
+  if (db.lastIds[listName] === undefined) {
+    // first time: start from the biggest id already in the list
+    let biggest = 0;
+    for (const item of db[listName]) {
+      if (item.id > biggest) biggest = item.id;
+    }
+    db.lastIds[listName] = biggest;
+  }
+  db.lastIds[listName]++;
+  return db.lastIds[listName];
+}
+
+// Phone numbers need 10 digits, like 705-555-0101 (dashes are fine)
+function isPhone(value) {
+  const digits = String(value || '').replaceAll('-', '');
+  return /^\d{10}$/.test(digits);
 }
 
 // "09:30" style times
@@ -98,7 +116,9 @@ function isOwner(req, db) {
 
 // Can this user cancel or move this booking?
 // The owner can change any booking, a barber only their own, a customer only the ones they made.
-function canChange(user, booking) {
+// A guest (not logged in) can change their booking with the booking code they got when booking.
+function canChange(user, booking, code) {
+  if (booking.code && code && String(code).toUpperCase() === booking.code) return true;
   if (user === null) return false;
   if (user.role === 'owner') return true;
   if (user.role === 'barber' && booking.barberId === user.barberId) return true;
@@ -203,7 +223,7 @@ app.post('/api/services', (req, res) => {
 
   const db = readDb();
   if (!isOwner(req, db)) return res.status(403).json({ error: 'Only the owner can add services' });
-  const service = { id: nextId(db.services), name, description, duration: Number(duration), price: Number(price) };
+  const service = { id: nextId(db, 'services'), name, description, duration: Number(duration), price: Number(price) };
   db.services.push(service);
   writeDb(db);
   res.status(201).json(service);
@@ -275,11 +295,11 @@ app.post('/api/barbers', (req, res) => {
     return res.status(409).json({ error: 'That email is already registered' });
   }
 
-  const barber = { id: nextId(db.barbers), name, days, start, end };
+  const barber = { id: nextId(db, 'barbers'), name, days, start, end };
   db.barbers.push(barber);
 
   // the barber logs in with this email and password to see their schedule
-  const user = { id: nextId(db.users), name, email: cleanEmail, phone: '', password: hashPassword(String(password)), role: 'barber', barberId: barber.id };
+  const user = { id: nextId(db, 'users'), name, email: cleanEmail, phone: '', password: hashPassword(String(password)), role: 'barber', barberId: barber.id };
   db.users.push(user);
 
   writeDb(db);
@@ -330,7 +350,14 @@ app.delete('/api/barbers/:id', (req, res) => {
   // the barber's login is removed too, so they can't log in anymore
   const users = [];
   for (const u of db.users) {
-    if (u.barberId !== Number(req.params.id)) users.push(u);
+    if (u.barberId !== Number(req.params.id)) {
+      users.push(u);
+    } else {
+      // and anyone logged in as them is logged out
+      for (const [token, userId] of sessions) {
+        if (userId === u.id) sessions.delete(token);
+      }
+    }
   }
   db.users = users;
 
@@ -386,8 +413,41 @@ app.get('/api/bookings', (req, res) => {
 
   // earliest first
   list.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
-  res.json(list);
+  res.json(withoutCodes(list));
 });
+
+// Guests find their booking with their phone number and booking code
+// body: { "phone": "705-555-0199", "code": "4F9A2C" }
+// (sent in the body, not the address, so the code doesn't end up in logs or history)
+app.post('/api/bookings/find', (req, res) => {
+  const { phone, code } = req.body || {};
+  if (!phone || !code) {
+    return res.status(400).json({ error: 'Please enter your phone number and booking code' });
+  }
+
+  const db = readDb();
+  const list = [];
+  for (const b of db.bookings) {
+    const samePhone = String(b.phone).replaceAll('-', '') === String(phone).replaceAll('-', '');
+    if (b.code && b.code === String(code).toUpperCase() && samePhone) {
+      list.push(b);
+    }
+  }
+  if (list.length === 0) {
+    return res.status(404).json({ error: 'No booking found with that phone number and code' });
+  }
+  res.json(withoutCodes(list));
+});
+
+// copies of the bookings without the guest code, so codes are never shown in lists
+function withoutCodes(list) {
+  const result = [];
+  for (const b of list) {
+    const { code: _, ...rest } = b;
+    result.push(rest);
+  }
+  return result;
+}
 
 // Book an appointment
 // body: { "name": "Alex", "phone": "705-555-0101", "barberId": 1, "serviceId": 2, "date": "2026-12-08", "time": "10:00", "source": "instagram" }
@@ -399,6 +459,9 @@ app.post('/api/bookings', (req, res) => {
   // Check 1: everything is filled in
   if (!name || !phone || !barberId || !serviceId || !date || !time) {
     return res.status(400).json({ error: 'Please fill in name, phone, barber, service, date and time' });
+  }
+  if (!isPhone(phone)) {
+    return res.status(400).json({ error: 'Phone number needs 10 digits, like 705-555-0101' });
   }
   if (!isDate(date) || !isTime(time)) {
     return res.status(400).json({ error: 'Please give a real date like 2026-12-08 and a time like 10:00' });
@@ -426,7 +489,7 @@ app.post('/api/bookings', (req, res) => {
   // if the customer is logged in, remember who made the booking
   const user = getUser(req, db);
   const booking = {
-    id: nextId(db.bookings),
+    id: nextId(db, 'bookings'),
     userId: user ? user.id : null,
     name,
     phone,
@@ -438,9 +501,15 @@ app.post('/api/bookings', (req, res) => {
     status: 'booked',
     source: source,
   };
+
+  // guests have no account, so they get a short code to change or cancel the booking later
+  if (user === null) {
+    booking.code = crypto.randomBytes(3).toString('hex').toUpperCase(); // like "4F9A2C"
+  }
+
   db.bookings.push(booking);
   writeDb(db);
-  res.status(201).json(booking);
+  res.status(201).json(booking); // the code is only sent back this one time
 });
 
 // Register a new customer
@@ -449,6 +518,9 @@ app.post('/api/register', (req, res) => {
   const { name, email, phone, password } = req.body || {};
   if (!name || !email || !phone || !password) {
     return res.status(400).json({ error: 'Please fill in name, email, phone and password' });
+  }
+  if (!isPhone(phone)) {
+    return res.status(400).json({ error: 'Phone number needs 10 digits, like 705-555-0101' });
   }
   if (!String(email).includes('@')) {
     return res.status(400).json({ error: 'Please enter a real email' });
@@ -464,7 +536,7 @@ app.post('/api/register', (req, res) => {
   }
 
   // new accounts are always customers
-  const user = { id: nextId(db.users), name, email: cleanEmail, phone, password: hashPassword(String(password)), role: 'customer' };
+  const user = { id: nextId(db, 'users'), name, email: cleanEmail, phone, password: hashPassword(String(password)), role: 'customer' };
   db.users.push(user);
   writeDb(db);
 
@@ -557,12 +629,11 @@ app.patch('/api/bookings/:id/cancel', (req, res) => {
     return res.status(404).json({ error: 'Booking not found' });
   }
 
-  // must be logged in, and it must be your booking
+  // must be your booking: logged in as the right person, or a guest with the booking code
   const user = getUser(req, db);
-  if (user === null) {
-    return res.status(401).json({ error: 'Please log in' });
-  }
-  if (!canChange(user, booking)) {
+  const code = (req.body || {}).code;
+  if (!canChange(user, booking, code)) {
+    if (user === null) return res.status(401).json({ error: 'Please log in, or use your booking code' });
     return res.status(403).json({ error: 'You can only cancel your own bookings' });
   }
 
@@ -589,12 +660,11 @@ app.patch('/api/bookings/:id/reschedule', (req, res) => {
     return res.status(404).json({ error: 'Booking not found' });
   }
 
-  // must be logged in, and it must be your booking
+  // must be your booking: logged in as the right person, or a guest with the booking code
   const user = getUser(req, db);
-  if (user === null) {
-    return res.status(401).json({ error: 'Please log in' });
-  }
-  if (!canChange(user, booking)) {
+  const code = (req.body || {}).code;
+  if (!canChange(user, booking, code)) {
+    if (user === null) return res.status(401).json({ error: 'Please log in, or use your booking code' });
     return res.status(403).json({ error: 'You can only move your own bookings' });
   }
 

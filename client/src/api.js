@@ -21,11 +21,22 @@ export async function api(path, method = 'GET', body = null) {
   }
 
   const res = await fetch(API_URL + path, options);
-  const data = await res.json();
+
+  // the answer should be JSON, but if the server crashed it can be an HTML error page
+  let data = null;
+  try {
+    data = await res.json();
+  } catch (err) {
+    data = null;
+  }
 
   // the backend sends { error: '...' } when something is wrong
   if (!res.ok) {
-    throw new Error(data.error);
+    if (data !== null && data.error) throw new Error(data.error);
+    throw new Error('Something went wrong on the server (error ' + res.status + '). Please try again.');
+  }
+  if (data === null) {
+    throw new Error('The server sent back something unexpected. Please try again.');
   }
   return data;
 }

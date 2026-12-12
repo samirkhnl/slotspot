@@ -147,7 +147,19 @@ function BookPage(props) {
           </p>
         </div>
 
-        <p className="small">Need to change it? Log in and go to My bookings.</p>
+        {/* guests get a booking code, logged-in customers see it under My bookings */}
+        {done.code ? (
+          <div className="message">
+            <p>
+              Your booking code: <b>{done.code}</b>
+            </p>
+            <p className="small">
+              Keep it. To change or cancel, go to My bookings and enter your phone number and this code.
+            </p>
+          </div>
+        ) : (
+          <p className="small">Need to change it? Go to My bookings.</p>
+        )}
         <button className="btn btn-red" onClick={bookAnother}>
           Book another
         </button>
