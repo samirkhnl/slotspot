@@ -297,3 +297,88 @@ test('removing a barber also removes their login', async () => {
   const token = await login('jay@slotspot.ca', 'password123');
   assert.strictEqual(token, undefined);
 });
+
+// ---------- ids are never reused ----------
+
+test('a removed cut\'s id is not given to the next new cut', async () => {
+  const first = await call('POST', '/services', { name: 'Temp', duration: 15, price: 5 }, owner);
+  await call('DELETE', '/services/' + first.body.id, null, owner);
+  const second = await call('POST', '/services', { name: 'Temp 2', duration: 15, price: 5 }, owner);
+  assert.ok(second.body.id > first.body.id);
+});
+
+test('a removed barber\'s login does not turn into a new customer', async () => {
+  const barber = { name: 'Lee', days: [1], start: '09:00', end: '17:00', email: 'lee@slotspot.ca', password: 'leepass1' };
+  const added = await call('POST', '/barbers', barber, owner);
+  const leeToken = await login('lee@slotspot.ca', 'leepass1');
+  const leeBefore = await call('GET', '/me', null, leeToken);
+  assert.strictEqual(leeBefore.status, 200);
+
+  await call('DELETE', '/barbers/' + added.body.id, null, owner);
+  const newUser = await call('POST', '/register', { name: 'Nina', email: 'nina@example.com', phone: '705-555-0177', password: 'ninapass' });
+  assert.ok(newUser.body.id > leeBefore.body.id);
+
+  // Lee's old token must not work anymore, and must not be Nina
+  const leeAfter = await call('GET', '/me', null, leeToken);
+  assert.strictEqual(leeAfter.status, 401);
+});
+
+// ---------- phone numbers ----------
+
+test('a booking with a phone number that is not 10 digits is refused', async () => {
+  const booking = { name: 'Test', phone: '1', barberId: 1, serviceId: 1, date: DAY, time: '16:30' };
+  const res = await call('POST', '/bookings', booking);
+  assert.strictEqual(res.status, 400);
+});
+
+test('an account with a phone number that is not 10 digits is refused', async () => {
+  const res = await call('POST', '/register', { name: 'Bo', email: 'bo@example.com', phone: '1', password: 'bopass1' });
+  assert.strictEqual(res.status, 400);
+});
+
+// ---------- guests manage their booking with a code ----------
+
+test('a guest booking gets a code, a logged-in booking does not', async () => {
+  const guest = await book('17:00');
+  assert.ok(guest.body.code);
+  const loggedIn = await book('17:00', alex, '2030-01-16');
+  assert.strictEqual(loggedIn.body.code, undefined);
+});
+
+test('codes are never shown in booking lists', async () => {
+  const res = await call('GET', '/bookings', null, owner);
+  for (const b of res.body) {
+    assert.strictEqual(b.code, undefined);
+  }
+});
+
+test('a guest finds, moves and cancels their booking with phone and code', async () => {
+  const made = await book('09:00', null, '2030-01-17');
+  const code = made.body.code;
+
+  const wrong = await call('POST', '/bookings/find', { phone: '705-555-0101', code: 'AAAAAA' });
+  assert.strictEqual(wrong.status, 404);
+  const found = await call('POST', '/bookings/find', { phone: '7055550101', code: code });
+  assert.strictEqual(found.status, 200);
+  assert.strictEqual(found.body[0].id, made.body.id);
+
+  const moved = await call('PATCH', '/bookings/' + made.body.id + '/reschedule', { date: '2030-01-17', time: '10:00', code: code });
+  assert.strictEqual(moved.status, 200);
+  assert.strictEqual(moved.body.time, '10:00');
+
+  const cancelled = await call('PATCH', '/bookings/' + made.body.id + '/cancel', { code: code });
+  assert.strictEqual(cancelled.status, 200);
+});
+
+test('a wrong code cannot cancel a guest booking', async () => {
+  const made = await book('11:00', null, '2030-01-17');
+  const res = await call('PATCH', '/bookings/' + made.body.id + '/cancel', { code: 'AAAAAA' });
+  assert.strictEqual(res.status, 401);
+});
+
+test('one guest\'s code cannot cancel another booking', async () => {
+  const mine = await book('12:00', null, '2030-01-17');
+  const other = await book('13:00', null, '2030-01-17');
+  const res = await call('PATCH', '/bookings/' + other.body.id + '/cancel', { code: mine.body.code });
+  assert.strictEqual(res.status, 401);
+});

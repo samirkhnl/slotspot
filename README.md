@@ -41,7 +41,7 @@ cd server
 npm test
 ```
 
-35 tests for the server: logging in, booking rules, double booking, past dates, who can
+44 tests for the server: logging in, booking rules, double booking, past dates, who can
 cancel or move a booking, and the owner-only actions. They start their own copy of the
 server on port 4100 with a fresh copy of the sample data, so your `db.json` is not changed.
 
@@ -62,7 +62,9 @@ All use the password `password123`.
 
 - The home page shows today's shop hours, a calendar, the cuts with prices, and the barbers.
 - To book: pick a cut, pick a barber, pick a day, then pick one of the open times and
-  enter a name and phone number. No account is needed.
+  enter a name and a 10-digit phone number. No account is needed. Guests get a short
+  booking code on the confirmation; in **My bookings** they enter their phone number and
+  that code to change the time or cancel.
 - Customers can also make an account. When logged in, the name is filled in for them and
   their bookings show up under **My bookings**, where they can change the time or cancel.
 
@@ -95,7 +97,11 @@ The server checks these, not just the website:
 - No double booking: a time is refused if it overlaps another booking with the same barber.
   Cancelled bookings free their time again.
 - No bookings in the past, and the date has to be real (no Feb 31).
-- Only the customer who made a booking, the barber on it, or the owner can change or cancel it.
+- Only the customer who made a booking, the barber on it, the owner, or a guest with the
+  booking's code can change or cancel it. Codes are never shown in booking lists.
+- Phone numbers need 10 digits.
+- Ids only go up (the last id used is saved in `db.json`), so a removed barber's login or a
+  removed cut's id is never given to something new.
 - A cut or barber can't be removed while there are upcoming bookings for it.
 - Passwords are stored hashed (scrypt with a salt), never as plain text.
 
@@ -113,10 +119,11 @@ The server checks these, not just the website:
 | PUT | `/api/barbers/:id` | owner | edit a barber |
 | DELETE | `/api/barbers/:id` | owner | remove a barber |
 | GET | `/api/slots?barberId=&serviceId=&date=` | anyone | open times for a day |
-| POST | `/api/bookings` | anyone | make a booking |
+| POST | `/api/bookings` | anyone | make a booking (guests get a booking code back) |
+| POST | `/api/bookings/find` | anyone | guest finds their booking with phone + code |
 | GET | `/api/bookings` | logged in | owner sees all, barber their own, customer their own |
-| PATCH | `/api/bookings/:id/reschedule` | customer, barber, owner | move a booking |
-| PATCH | `/api/bookings/:id/cancel` | customer, barber, owner | cancel a booking |
+| PATCH | `/api/bookings/:id/reschedule` | customer, barber, owner, guest with code | move a booking |
+| PATCH | `/api/bookings/:id/cancel` | customer, barber, owner, guest with code | cancel a booking |
 | POST | `/api/register` | anyone | make a customer account |
 | POST | `/api/login` | anyone | log in, returns a token |
 | GET | `/api/me` | logged in | who is logged in |
@@ -148,5 +155,4 @@ start.js            starts the server and the website together
 
 - Logins are kept in the server's memory, so restarting the server logs everyone out.
 - The JSON file is fine for one small shop but is not a real database.
-- Guests who book without an account can't change or cancel online, they have to call.
 - The shop's time zone is fixed to Toronto time.
